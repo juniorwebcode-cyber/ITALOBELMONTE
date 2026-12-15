@@ -1,0 +1,240 @@
+{
+  "entities": {
+    "Work": {
+      "title": "Work",
+      "description": "Literary work (book, novella, or dark drama project) authored by Italo Belmonte.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Book or project title.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Optional dramatic tagline or subtitle.",
+          "minLength": 0,
+          "maxLength": 180
+        },
+        "synopsis": {
+          "type": "string",
+          "description": "Short psychological synopsis of the work.",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "coverUrl": {
+          "type": "string",
+          "description": "Public URL of the cover image stored in Firebase Storage or bundled assets.",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "externalLink": {
+          "type": "string",
+          "description": "Purchase or external reading link.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "genre": {
+          "type": "string",
+          "description": "Literary subgenre label.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "releaseYear": {
+          "type": "string",
+          "description": "Publication year.",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether this work is highlighted in the hero spotlight."
+        },
+        "order": {
+          "type": "integer",
+          "description": "Display ordering index."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "title",
+        "subtitle",
+        "synopsis",
+        "coverUrl",
+        "externalLink",
+        "genre",
+        "releaseYear",
+        "featured",
+        "order",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "Author journal entry, essay, or release update.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Post headline.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "slug": {
+          "type": "string",
+          "description": "URL-safe slug.",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "excerpt": {
+          "type": "string",
+          "description": "Short summary displayed in the journal list.",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "content": {
+          "type": "string",
+          "description": "Full essay or article body.",
+          "minLength": 1,
+          "maxLength": 25000
+        },
+        "coverUrl": {
+          "type": "string",
+          "description": "Featured image URL from Firebase Storage or bundled assets.",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "publishedAt": {
+          "type": "string",
+          "description": "Editorial publication date (YYYY-MM-DD).",
+          "minLength": 4,
+          "maxLength": 40
+        },
+        "readingTime": {
+          "type": "string",
+          "description": "Estimated reading time label.",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether the post is publicly visible."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "title",
+        "slug",
+        "excerpt",
+        "content",
+        "coverUrl",
+        "publishedAt",
+        "readingTime",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "Newsletter subscriber email record (write-only for public, read/delete for admin).",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Subscriber email address.",
+          "minLength": 5,
+          "maxLength": 254,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server subscription timestamp."
+        }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Uploaded file record tracked in Firebase Storage.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Original filename.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "url": {
+          "type": "string",
+          "description": "Download URL from Firebase Storage.",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "storagePath": {
+          "type": "string",
+          "description": "Object path inside Firebase Storage bucket.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "contentType": {
+          "type": "string",
+          "description": "MIME type of the uploaded file.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "description": "File size in bytes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server upload timestamp."
+        }
+      },
+      "required": ["name", "url", "storagePath", "contentType", "sizeBytes", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/works/{workId}": {
+      "schema": { "$ref": "#/entities/Work" },
+      "description": "Published literary works and projects by Italo Belmonte."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "Author blog posts, essays, and release dispatches."
+    },
+    "/newsletter/{subscriberId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscriber" },
+      "description": "Newsletter subscriber emails."
+    },
+    "/mediaAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Registry of files uploaded to Firebase Storage by admin."
+    }
+  }
+}

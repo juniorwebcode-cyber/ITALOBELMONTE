@@ -1,0 +1,166 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'jonasweb2rj@gmail.com' && request.auth.token.email_verified == true) ||
+        (request.auth.token.email == 'admin@x.com' && request.auth.token.firebase.sign_in_provider == 'password')
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidWork(data) {
+      return data.keys().hasAll([
+        'title', 'subtitle', 'synopsis', 'coverUrl', 'externalLink',
+        'genre', 'releaseYear', 'featured', 'order', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'title', 'subtitle', 'synopsis', 'coverUrl', 'externalLink',
+        'genre', 'releaseYear', 'featured', 'order', 'createdAt', 'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+      data.subtitle is string && data.subtitle.size() <= 180 &&
+      data.synopsis is string && data.synopsis.size() >= 1 && data.synopsis.size() <= 2000 &&
+      data.coverUrl is string && data.coverUrl.size() <= 1000 &&
+      data.externalLink is string && data.externalLink.size() <= 500 &&
+      data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 80 &&
+      data.releaseYear is string && data.releaseYear.size() >= 1 && data.releaseYear.size() <= 20 &&
+      data.featured is bool &&
+      data.order is int && data.order >= 0 && data.order <= 10000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll([
+        'title', 'slug', 'excerpt', 'content', 'coverUrl',
+        'publishedAt', 'readingTime', 'published', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'title', 'slug', 'excerpt', 'content', 'coverUrl',
+        'publishedAt', 'readingTime', 'published', 'createdAt', 'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+      data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 160 && data.slug.matches('^[a-z0-9\\-]+$') &&
+      data.excerpt is string && data.excerpt.size() >= 1 && data.excerpt.size() <= 400 &&
+      data.content is string && data.content.size() >= 1 && data.content.size() <= 25000 &&
+      data.coverUrl is string && data.coverUrl.size() <= 1000 &&
+      data.publishedAt is string && data.publishedAt.size() >= 4 && data.publishedAt.size() <= 40 &&
+      data.readingTime is string && data.readingTime.size() >= 1 && data.readingTime.size() <= 30 &&
+      data.published is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidNewsletterSubscriber(data) {
+      return data.keys().hasAll(['email', 'createdAt']) &&
+      data.keys().hasOnly(['email', 'createdAt']) &&
+      data.email is string &&
+      data.email.size() >= 5 &&
+      data.email.size() <= 254 &&
+      data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
+      data.createdAt == request.time;
+    }
+
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll(['name', 'url', 'storagePath', 'contentType', 'sizeBytes', 'createdAt']) &&
+      data.keys().hasOnly(['name', 'url', 'storagePath', 'contentType', 'sizeBytes', 'createdAt']) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
+      data.url is string && data.url.size() >= 1 && data.url.size() <= 1000 &&
+      data.storagePath is string && data.storagePath.size() >= 1 && data.storagePath.size() <= 500 &&
+      data.contentType is string && data.contentType.size() >= 1 && data.contentType.size() <= 120 &&
+      data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 52428800 &&
+      data.createdAt == request.time;
+    }
+
+    // --- Collection Rules ---
+
+    // Startup connection test document
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    // Admin registry (read self only, immutable from client)
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    // Literary works (public read, admin write)
+    match /works/{workId} {
+      allow get: if isValidId(workId);
+      allow list: if true;
+      allow create: if isValidId(workId) && isAdmin() && isValidWork(incoming()) &&
+                    incoming().createdAt == request.time &&
+                    incoming().updatedAt == request.time;
+      allow update: if isValidId(workId) && isAdmin() && isValidWork(incoming()) &&
+                    incoming().createdAt == existing().createdAt &&
+                    incoming().updatedAt == request.time &&
+                    incoming().diff(existing()).affectedKeys().hasOnly([
+                      'title', 'subtitle', 'synopsis', 'coverUrl', 'externalLink',
+                      'genre', 'releaseYear', 'featured', 'order', 'updatedAt'
+                    ]);
+      allow delete: if isValidId(workId) && isAdmin();
+    }
+
+    // Blog posts (public read for published posts, admin read/write all)
+    match /posts/{postId} {
+      allow get: if isValidId(postId) && (resource.data.published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(postId) && isAdmin() && isValidPost(incoming()) &&
+                    incoming().createdAt == request.time &&
+                    incoming().updatedAt == request.time;
+      allow update: if isValidId(postId) && isAdmin() && isValidPost(incoming()) &&
+                    incoming().createdAt == existing().createdAt &&
+                    incoming().updatedAt == request.time &&
+                    incoming().diff(existing()).affectedKeys().hasOnly([
+                      'title', 'slug', 'excerpt', 'content', 'coverUrl',
+                      'publishedAt', 'readingTime', 'published', 'updatedAt'
+                    ]);
+      allow delete: if isValidId(postId) && isAdmin();
+    }
+
+    // Newsletter (public email-only create, admin-only read/delete)
+    match /newsletter/{subscriberId} {
+      allow get: if isValidId(subscriberId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(subscriberId) && isValidNewsletterSubscriber(incoming());
+      allow update: if false;
+      allow delete: if isValidId(subscriberId) && isAdmin();
+    }
+
+    // Uploaded Storage assets registry (admin only)
+    match /mediaAssets/{assetId} {
+      allow get: if isValidId(assetId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(assetId) && isAdmin() && isValidMediaAsset(incoming());
+      allow update: if false;
+      allow delete: if isValidId(assetId) && isAdmin();
+    }
+  }
+}

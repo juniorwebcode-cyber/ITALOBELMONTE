@@ -1,0 +1,12 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null && (
+        (request.auth.token.email == 'admin@x.com' && request.auth.token.firebase.sign_in_provider == 'password') ||
+        (request.auth.token.email == 'jonasweb2rj@gmail.com' && request.auth.token.email_verified == true)
+      ) && request.resource.size < 15 * 1024 * 1024;
+    }
+  }
+}

@@ -1,0 +1,136 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --font-display: 'Cormorant Garamond', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html {
+    background-color: #050507;
+    color: #F2EFE9;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #050507;
+    color: #F2EFE9;
+    letter-spacing: 0.01em;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Tactile modern rounded button glow & sheen */
+.btn-crimson {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #A91D27 0%, #86141C 100%);
+  box-shadow: 0 8px 24px -6px rgba(158, 27, 36, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1), filter 180ms ease;
+}
+
+.btn-crimson::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.22) 50%, transparent 80%);
+  transform: translateX(-110%);
+  transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.btn-crimson:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 32px -4px rgba(185, 28, 28, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  filter: brightness(1.06);
+}
+
+.btn-crimson:hover::before {
+  transform: translateX(110%);
+}
+
+.btn-crimson:active {
+  transform: scale(0.97);
+}
+
+.btn-obsidian {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: rgba(16, 17, 23, 0.85);
+  border: 1px solid rgba(242, 239, 233, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms ease, background-color 200ms ease, box-shadow 220ms ease;
+}
+
+.btn-obsidian:hover {
+  transform: translateY(-1px);
+  border-color: rgba(158, 27, 36, 0.7);
+  background: rgba(24, 25, 34, 0.95);
+  box-shadow: 0 10px 26px -10px rgba(158, 27, 36, 0.45);
+}
+
+.btn-obsidian:active {
+  transform: scale(0.97);
+}
+
+/* Subtle book spine shading overlay */
+.book-spine-shadow {
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.55) 0%, rgba(255, 255, 255, 0.06) 5%, transparent 14%, transparent 96%, rgba(0, 0, 0, 0.35) 100%);
+}
+
+/* Smooth editorial marquee */
+@keyframes marquee-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee-drift {
+  animation: marquee-drift 34s linear infinite;
+}
+
+/* Editorial scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #050507;
+}
+::-webkit-scrollbar-thumb {
+  background: #23242C;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9E1B24;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-marquee-drift {
+    animation: none;
+  }
+  .btn-crimson::before {
+    display: none;
+  }
+}

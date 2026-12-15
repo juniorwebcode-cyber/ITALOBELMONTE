@@ -1,0 +1,6 @@
+{
+  "name": "Italo Silva — Autor de Terror Psicológico e Drama",
+  "description": "Site oficial de Italo Silva, autor brasileiro de terror psicológico, suspense literário e drama sombrio. Conheça as obras, ensaios e cartas da meia-noite.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
