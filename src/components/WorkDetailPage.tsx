@@ -7,17 +7,22 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Compass,
+  Feather,
   Globe,
   Layers,
   Share2,
   ShoppingBag,
+  Users,
 } from 'lucide-react';
-import { Work } from '../types';
+import { SiteSettings, Work } from '../types';
 import { ResilientImage } from './ResilientImage';
 
 interface WorkDetailPageProps {
   work: Work;
   relatedSeriesWorks: Work[];
+  settings: SiteSettings;
+  isLaunchView?: boolean;
   onBack: () => void;
   onOpenWorkPage: (work: Work) => void;
   onOpenWaitlist: (work: Work) => void;
@@ -26,6 +31,8 @@ interface WorkDetailPageProps {
 export function WorkDetailPage({
   work,
   relatedSeriesWorks,
+  settings,
+  isLaunchView = false,
   onBack,
   onOpenWorkPage,
   onOpenWaitlist,
@@ -39,6 +46,15 @@ export function WorkDetailPage({
       ? work.samplePages
       : [work.synopsis];
   const safePageIndex = Math.min(pageIndex, samplePages.length - 1);
+
+  const showLaunchExtras = isLaunchView || work.featured;
+  const hasLaunchContent = Boolean(
+    showLaunchExtras &&
+      (settings.launchBanners?.length > 0 ||
+        settings.launchWorldText?.trim() ||
+        settings.launchCharactersText?.trim() ||
+        settings.launchCuriositiesText?.trim())
+  );
 
   const statusLabel =
     work.status === 'em_breve'
@@ -55,6 +71,10 @@ export function WorkDetailPage({
       : work.status === 'pre_venda'
       ? 'Reservar'
       : 'Comprar';
+
+  const scrollToTopic = (selector: string) => {
+    document.querySelector(selector)?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   const handlePrimaryAction = () => {
     if (work.status === 'em_breve') {
@@ -86,8 +106,86 @@ export function WorkDetailPage({
 
   return (
     <div className="min-h-screen bg-[#050507] text-[#F2EFE9]">
-      {/* Full-bleed atmospheric top backdrop */}
-      <section className="relative w-full border-b border-[#1A1B22] overflow-hidden">
+      {/* Sticky Topic Navigation Bar */}
+      <div className="border-b border-[#1A1B22] bg-[#08090D]">
+        <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <button
+              type="button"
+              onClick={onBack}
+              className="btn-obsidian inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-[#E5E2DC] cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Voltar</span>
+            </button>
+
+            <span aria-hidden="true" className="text-[#4A4B55] hidden sm:inline">
+              |
+            </span>
+
+            <button
+              type="button"
+              onClick={() => scrollToTopic('#sinopse')}
+              className="px-3 py-1.5 rounded-[8px] text-[#C8C4BC] hover:text-[#F2EFE9] hover:bg-[#13141C] cursor-pointer"
+            >
+              Sinopse
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToTopic('#ficha-livro')}
+              className="px-3 py-1.5 rounded-[8px] text-[#C8C4BC] hover:text-[#F2EFE9] hover:bg-[#13141C] cursor-pointer"
+            >
+              Ficha do Livro
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToTopic('#previa-leitura')}
+              className="px-3 py-1.5 rounded-[8px] text-[#C8C4BC] hover:text-[#F2EFE9] hover:bg-[#13141C] cursor-pointer"
+            >
+              Prévia Gratuita ({samplePages.length})
+            </button>
+            {hasLaunchContent && (
+              <button
+                type="button"
+                onClick={() => scrollToTopic('#universo-lancamento')}
+                className="px-3 py-1.5 rounded-[8px] text-[#F3A6AC] hover:text-[#F2EFE9] hover:bg-[#1A0D10] cursor-pointer"
+              >
+                Universo &amp; Curiosidades
+              </button>
+            )}
+            {relatedSeriesWorks.length > 0 && (
+              <button
+                type="button"
+                onClick={() => scrollToTopic('#serie-relacionada')}
+                className="px-3 py-1.5 rounded-[8px] text-[#C8C4BC] hover:text-[#F2EFE9] hover:bg-[#13141C] cursor-pointer"
+              >
+                Série
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void handleShare()}
+            className="btn-obsidian inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-[#E5E2DC] cursor-pointer"
+          >
+            {copied ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-[#4ADE80]" />
+                <span>Link copiado</span>
+              </>
+            ) : (
+              <>
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Compartilhar</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Full-bleed atmospheric hero */}
+      <section id="sinopse" className="relative w-full border-b border-[#1A1B22] overflow-hidden">
         {(work.bannerUrl || work.coverUrl) && (
           <div className="absolute inset-0 pointer-events-none">
             <ResilientImage
@@ -95,7 +193,7 @@ export function WorkDetailPage({
               alt={work.title}
               fallbackTitle={work.title}
               priority
-              className="w-full h-full object-cover opacity-20 blur-[2px]"
+              className="w-full h-full object-cover opacity-25 blur-[1px]"
               containerClassName="w-full h-full"
             />
           </div>
@@ -105,38 +203,8 @@ export function WorkDetailPage({
           className="absolute inset-0 bg-gradient-to-b from-[#050507]/85 via-[#050507]/80 to-[#050507]"
         />
 
-        <div className="relative z-10 mx-auto max-w-5xl px-5 sm:px-6 lg:px-8 py-10 sm:py-14">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
-            <button
-              type="button"
-              onClick={onBack}
-              className="btn-obsidian inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#E5E2DC] cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Voltar ao catálogo</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleShare()}
-              className="btn-obsidian inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#E5E2DC] cursor-pointer"
-            >
-              {copied ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-[#4ADE80]" />
-                  <span>Link da obra copiado</span>
-                </>
-              ) : (
-                <>
-                  <Share2 className="w-3.5 h-3.5" />
-                  <span>Compartilhar página</span>
-                </>
-              )}
-            </button>
-          </div>
-
+        <div className="relative z-10 mx-auto max-w-5xl px-5 sm:px-6 lg:px-8 py-12 sm:py-16">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start">
-            {/* Book Cover */}
             <div className="md:col-span-4">
               <div className="relative aspect-[3/4] max-w-[280px] mx-auto md:max-w-none rounded-xl overflow-hidden border border-[#2A2C38] bg-[#0B0C10] shadow-[0_28px_70px_-16px_rgba(0,0,0,0.95)]">
                 <ResilientImage
@@ -151,10 +219,10 @@ export function WorkDetailPage({
               </div>
             </div>
 
-            {/* Book Summary & Primary Action */}
             <div className="md:col-span-8 space-y-5">
               <div className="flex flex-wrap items-center gap-2.5 text-xs">
                 <span className="tracking-[0.2em] uppercase text-[#D4404A] font-semibold">
+                  {showLaunchExtras ? 'Lançamento · ' : ''}
                   {typeLabel}
                 </span>
                 <span aria-hidden="true" className="text-[#84817A]">
@@ -211,25 +279,22 @@ export function WorkDetailPage({
                   <span>{ctaLabel}</span>
                 </button>
 
-                <a
-                  href="#previa-leitura"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    document.querySelector('#previa-leitura')?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className="btn-obsidian inline-flex items-center gap-2 px-5 py-3.5 text-xs sm:text-sm font-medium text-[#F2EFE9]"
+                <button
+                  type="button"
+                  onClick={() => scrollToTopic('#previa-leitura')}
+                  className="btn-obsidian inline-flex items-center gap-2 px-5 py-3.5 text-xs sm:text-sm font-medium text-[#F2EFE9] cursor-pointer"
                 >
                   <BookOpen className="w-4 h-4 text-[#D4404A]" />
                   <span>Ler prévia ({samplePages.length} páginas)</span>
-                </a>
+                </button>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Ficha do Livro (Book Fact Sheet) & Where to Find Each Format */}
-      <section className="w-full border-b border-[#1A1B22] bg-[#07080B] py-14 sm:py-16">
+      {/* Ficha do Livro */}
+      <section id="ficha-livro" className="w-full border-b border-[#1A1B22] bg-[#07080B] py-14 sm:py-16">
         <div className="mx-auto max-w-5xl px-5 sm:px-6 lg:px-8 space-y-10">
           <div>
             <p className="text-xs tracking-[0.2em] uppercase text-[#D4404A] font-semibold">
@@ -290,7 +355,6 @@ export function WorkDetailPage({
             </div>
           </dl>
 
-          {/* Formats & Direct Links */}
           <div className="space-y-4">
             <h3 className="font-display text-2xl text-[#F2EFE9]">
               Formatos e onde encontrar
@@ -349,7 +413,7 @@ export function WorkDetailPage({
         </div>
       </section>
 
-      {/* Multi-Page Reading Preview (3-5 pages) */}
+      {/* Unlimited Pages Reading Preview */}
       <section id="previa-leitura" className="w-full border-b border-[#1A1B22] bg-[#050507] py-14 sm:py-20">
         <div className="mx-auto max-w-3xl px-5 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#1A1B22]">
@@ -426,9 +490,110 @@ export function WorkDetailPage({
         </div>
       </section>
 
+      {/* Dedicated Launch Extras Section right after the free preview (2-3 Banners + World / Characters / Curiosities) */}
+      {hasLaunchContent && (
+        <section
+          id="universo-lancamento"
+          className="w-full border-b border-[#1A1B22] bg-[#07080B] py-16 sm:py-24"
+        >
+          <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 space-y-14">
+            <div className="max-w-3xl">
+              <p className="text-xs tracking-[0.22em] uppercase text-[#D4404A] font-semibold">
+                Conteúdo Extra · Universo da Obra
+              </p>
+              <h2 className="mt-2 font-display text-3xl sm:text-5xl font-semibold text-[#F2EFE9] leading-tight">
+                {settings.launchSectionTitle || `Bastidores de ${work.title}`}
+              </h2>
+            </div>
+
+            {/* 2 to 3 Atmospheric Banners */}
+            {settings.launchBanners && settings.launchBanners.length > 0 && (
+              <div className="space-y-8">
+                {settings.launchBanners.map((banner, bIdx) => (
+                  <div
+                    key={bIdx}
+                    className="relative w-full min-h-[260px] sm:min-h-[360px] rounded-2xl overflow-hidden border border-[#222430] bg-[#0B0C10] flex items-end"
+                  >
+                    {banner.imageUrl && (
+                      <div className="absolute inset-0">
+                        <ResilientImage
+                          src={banner.imageUrl}
+                          alt={banner.title || `Cenário ${bIdx + 1}`}
+                          fallbackTitle={banner.title || work.title}
+                          className="w-full h-full object-cover opacity-50"
+                          containerClassName="w-full h-full"
+                        />
+                      </div>
+                    )}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-[#050507] via-[#050507]/60 to-transparent"
+                    />
+                    <div className="relative z-10 p-6 sm:p-10 max-w-2xl space-y-2">
+                      <span className="text-[11px] font-mono-tabular uppercase tracking-[0.2em] text-[#F3A6AC]">
+                        Cena 0{bIdx + 1}
+                      </span>
+                      {banner.title && (
+                        <h3 className="font-display text-2xl sm:text-3xl font-semibold text-[#F2EFE9]">
+                          {banner.title}
+                        </h3>
+                      )}
+                      {banner.caption && (
+                        <p className="text-sm sm:text-base text-[#D6D3CD] leading-relaxed">
+                          {banner.caption}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Editorial Lore Columns: World, Characters, Curiosities */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-6 border-t border-[#1A1B22]">
+              {settings.launchWorldText && (
+                <div className="space-y-3">
+                  <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#D4404A]">
+                    <Compass className="w-4 h-4" />
+                    <span>Mundo &amp; Atmosfera</span>
+                  </div>
+                  <p className="text-sm sm:text-[15px] leading-relaxed text-[#C8C4BC] whitespace-pre-line">
+                    {settings.launchWorldText}
+                  </p>
+                </div>
+              )}
+
+              {settings.launchCharactersText && (
+                <div className="space-y-3">
+                  <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#D4404A]">
+                    <Users className="w-4 h-4" />
+                    <span>Personagens</span>
+                  </div>
+                  <p className="text-sm sm:text-[15px] leading-relaxed text-[#C8C4BC] whitespace-pre-line">
+                    {settings.launchCharactersText}
+                  </p>
+                </div>
+              )}
+
+              {settings.launchCuriositiesText && (
+                <div className="space-y-3">
+                  <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#D4404A]">
+                    <Feather className="w-4 h-4" />
+                    <span>Temas &amp; Curiosidades</span>
+                  </div>
+                  <p className="text-sm sm:text-[15px] leading-relaxed text-[#C8C4BC] whitespace-pre-line">
+                    {settings.launchCuriositiesText}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Related Series Books if Applicable */}
       {relatedSeriesWorks.length > 0 && (
-        <section className="w-full bg-[#07080B] py-14">
+        <section id="serie-relacionada" className="w-full bg-[#050507] py-14">
           <div className="mx-auto max-w-5xl px-5 sm:px-6 lg:px-8 space-y-6">
             <h2 className="font-display text-3xl text-[#F2EFE9]">
               Outros títulos da série {work.seriesName}

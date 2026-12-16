@@ -1,3 +1,4 @@
+import { ArrowUp } from 'lucide-react';
 import { INSTAGRAM_URL, THREADS_URL } from '../data/showcaseDefaults';
 import { SiteSettings } from '../types';
 import { LegalDocType } from './LegalModals';
@@ -5,6 +6,7 @@ import { InstagramOfficialIcon, ThreadsOfficialIcon } from './SocialIcons';
 
 interface FooterProps {
   settings: SiteSettings;
+  onNavigatePath: (path: string) => void;
   onNavigateSection: (hash: string) => void;
   onOpenLegal: (doc: LegalDocType) => void;
   onOpenUnsubscribe: () => void;
@@ -14,6 +16,7 @@ interface FooterProps {
 
 export function Footer({
   settings,
+  onNavigatePath,
   onNavigateSection,
   onOpenLegal,
   onOpenUnsubscribe,
@@ -38,17 +41,27 @@ export function Footer({
 
           <nav aria-label="Links do rodapé" className="flex flex-wrap items-center justify-center gap-6 text-xs text-[#C8C4BC]">
             <a
-              href="#obras"
+              href="/lancamento"
               onClick={(e) => {
                 e.preventDefault();
-                onNavigateSection('#obras');
+                onNavigatePath('/lancamento');
+              }}
+              className="hover:text-[#F2EFE9] transition-colors"
+            >
+              Lançamento
+            </a>
+            <a
+              href="/obras"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigatePath('/obras');
               }}
               className="hover:text-[#F2EFE9] transition-colors"
             >
               Obras
             </a>
             <a
-              href="#sobre"
+              href="/#sobre"
               onClick={(e) => {
                 e.preventDefault();
                 onNavigateSection('#sobre');
@@ -58,17 +71,17 @@ export function Footer({
               O Autor
             </a>
             <a
-              href="#diario"
+              href="/diario"
               onClick={(e) => {
                 e.preventDefault();
-                onNavigateSection('#diario');
+                onNavigatePath('/diario');
               }}
               className="hover:text-[#F2EFE9] transition-colors"
             >
               Diário
             </a>
             <a
-              href="#newsletter"
+              href="/#newsletter"
               onClick={(e) => {
                 e.preventDefault();
                 onNavigateSection('#newsletter');
@@ -79,8 +92,8 @@ export function Footer({
             </a>
           </nav>
 
-          {/* Official Instagram & Threads moved cleanly to Footer */}
-          <div className="flex items-center gap-2.5">
+          {/* Official Instagram, Threads & Back to Top */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
             {igUrl && (
               <a
                 href={igUrl}
@@ -103,6 +116,14 @@ export function Footer({
                 <span>Threads</span>
               </a>
             )}
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="btn-obsidian inline-flex items-center gap-1.5 px-3.5 py-2 text-xs text-[#F2EFE9] cursor-pointer"
+            >
+              <ArrowUp className="w-3.5 h-3.5 text-[#D4404A]" />
+              <span>Voltar ao topo</span>
+            </button>
           </div>
         </div>
 

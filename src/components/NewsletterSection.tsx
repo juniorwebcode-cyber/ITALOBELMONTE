@@ -43,18 +43,17 @@ export function NewsletterSection({
   const [consentLgpd, setConsentLgpd] = useState(false);
   const [status, setStatus] = useState<'idle' | 'loading' | 'pending_optin' | 'confirmed' | 'error'>('idle');
   const [feedback, setFeedback] = useState('');
+  const [emailSentNotice, setEmailSentNotice] = useState<string>('');
   const [pendingSub, setPendingSub] = useState<{
     subscriberId: string;
     email: string;
   } | null>(null);
   const [confirming, setConfirming] = useState(false);
 
-  // Unsubscribe state
   const [unsubEmail, setUnsubEmail] = useState('');
   const [unsubStatus, setUnsubStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [unsubFeedback, setUnsubFeedback] = useState('');
 
-  // Support URL-based confirmation or unsubscribe (?confirm_newsletter=sub_xxx or ?descadastrar=sub_xxx)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const confirmId = params.get('confirm_newsletter');
@@ -94,6 +93,7 @@ export function NewsletterSection({
 
     setStatus('loading');
     setFeedback('');
+    setEmailSentNotice('');
 
     try {
       let result: { subscriberId: string };
@@ -104,10 +104,46 @@ export function NewsletterSection({
       }
       saveLocalNewsletterSubscription(clean);
 
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const confirmUrl = `${origin}/?confirm_newsletter=${encodeURIComponent(result.subscriberId)}`;
+      const unsubscribeUrl = `${origin}/?descadastrar=${encodeURIComponent(result.subscriberId)}`;
+
+      // Trigger real inbox notification with editable welcome text + PDF link via Vercel serverless /api/send-newsletter
+      try {
+        const mailRes = await fetch('/api/send-newsletter', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: clean,
+            subject:
+              settings.newsletterEmailSubject ||
+              `Bem-vindo(a) às ${settings.newsletterName} — Seu PDF gratuito`,
+            bodyText:
+              settings.newsletterEmailBody ||
+              'Obrigado por se inscrever! Confirme seu endereço e baixe seu PDF gratuito de contos sombrios.',
+            brandName: settings.brandName,
+            pdfTitle: settings.newsletterPdfTitle,
+            pdfUrl: settings.newsletterPdfUrl,
+            confirmUrl,
+            unsubscribeUrl,
+          }),
+        });
+        if (mailRes.ok) {
+          const mailJson = (await mailRes.json()) as { delivered?: boolean };
+          if (mailJson.delivered) {
+            setEmailSentNotice(
+              `Enviamos uma mensagem de agradecimento e o link do PDF para ${clean}. Verifique sua caixa de entrada ou spam.`
+            );
+          }
+        }
+      } catch {
+        // Keep double opt-in interactive confirmation active
+      }
+
       setPendingSub({ subscriberId: result.subscriberId, email: clean });
       setStatus('pending_optin');
       setFeedback(
-        `Quase lá! Confirme seu endereço (${clean}) abaixo para concluir o double opt-in e liberar o download automático do PDF de contos gratuitos.`
+        `Inscrição registrada para ${clean}. Confirme abaixo para liberar imediatamente o download do PDF de contos gratuitos.`
       );
       setEmail('');
     } catch (error) {
@@ -170,7 +206,6 @@ export function NewsletterSection({
       id="newsletter"
       className="relative z-20 w-full border-b border-[#1A1B22] bg-[#050507] py-16 sm:py-24 overflow-hidden"
     >
-      {/* Full-bleed background visual */}
       {settings.newsletterBannerUrl && (
         <div className="absolute inset-0 pointer-events-none opacity-20">
           <ResilientImage
@@ -195,7 +230,6 @@ export function NewsletterSection({
         }}
       />
 
-      {/* Full-Width Section with Comfortable Centered Reading Column */}
       <div className="relative z-10 mx-auto max-w-2xl px-5 sm:px-6 text-center">
         <p className="text-xs tracking-[0.22em] uppercase text-[#D4404A] font-semibold">
           Newsletter &amp; PDF Gratuito
@@ -277,7 +311,7 @@ export function NewsletterSection({
           </label>
         </form>
 
-        {/* Double Opt-In Confirmation Box */}
+        {/* Double Opt-In + Email Dispatch Confirmation Box */}
         {status === 'pending_optin' && pendingSub && (
           <div
             role="status"
@@ -285,11 +319,14 @@ export function NewsletterSection({
           >
             <div className="flex items-start gap-3">
               <ShieldCheck className="w-5 h-5 text-[#D4404A] shrink-0 mt-0.5" />
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <p className="text-sm font-semibold text-[#F2EFE9]">
-                  Confirmação de E-mail (Double Opt-In)
+                  Aviso &amp; Confirmação de E-mail (Double Opt-In)
                 </p>
                 <p className="text-xs sm:text-sm text-[#C8C4BC] leading-relaxed">{feedback}</p>
+                {emailSentNotice && (
+                  <p className="text-xs text-[#86EFAC] leading-relaxed">{emailSentNotice}</p>
+                )}
               </div>
             </div>
 
@@ -311,7 +348,6 @@ export function NewsletterSection({
           </div>
         )}
 
-        {/* Confirmed + Automatic PDF Download Box */}
         {status === 'confirmed' && (
           <div
             role="status"
@@ -344,7 +380,6 @@ export function NewsletterSection({
           </div>
         )}
 
-        {/* Easy Unsubscribe Toggle & Panel */}
         <div className="mt-8 pt-6 border-t border-[#161820] text-center">
           <button
             type="button"

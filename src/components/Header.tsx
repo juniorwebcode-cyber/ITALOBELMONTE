@@ -7,42 +7,47 @@ import { InstagramOfficialIcon, ThreadsOfficialIcon } from './SocialIcons';
 
 interface HeaderProps {
   settings: SiteSettings;
-  onOpenFeatured: () => void;
+  currentPath: string;
+  onNavigatePath: (path: string) => void;
   onNavigateSection: (hash: string) => void;
-  onNavigateHome: () => void;
+  onOpenFeatured: () => void;
   isAdminOpen: boolean;
   onExitAdmin?: () => void;
 }
 
 export function Header({
   settings,
-  onOpenFeatured,
+  currentPath,
+  onNavigatePath,
   onNavigateSection,
-  onNavigateHome,
+  onOpenFeatured,
   isAdminOpen,
   onExitAdmin,
 }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems = [
-    { label: 'Obras', href: '#obras' },
-    { label: 'O Autor', href: '#sobre' },
-    { label: 'Diário', href: '#diario' },
-    { label: 'Newsletter', href: '#newsletter' },
+    { label: 'Lançamento', path: '/lancamento', hash: '#topo' },
+    { label: 'Obras', path: '/obras', hash: '#obras' },
+    { label: 'O Autor', path: '/', hash: '#sobre' },
+    { label: 'Diário', path: '/diario', hash: '#diario' },
+    { label: 'Newsletter', path: '/', hash: '#newsletter' },
   ];
 
   const igUrl = settings.instagramUrl || INSTAGRAM_URL;
   const thUrl = settings.threadsUrl || THREADS_URL;
   const alignment = settings.headerAlignment || 'center';
 
-  const handleNavClick = (href: string) => {
+  const handleNavClick = (item: (typeof navItems)[number]) => {
     setMobileMenuOpen(false);
     if (isAdminOpen && onExitAdmin) {
       onExitAdmin();
-      window.setTimeout(() => onNavigateSection(href), 120);
-      return;
     }
-    onNavigateSection(href);
+    if (item.path !== '/') {
+      onNavigatePath(item.path);
+    } else {
+      onNavigateSection(item.hash);
+    }
   };
 
   const BrandLockup = (
@@ -50,10 +55,11 @@ export function Header({
       href="/"
       onClick={(e) => {
         e.preventDefault();
+        setMobileMenuOpen(false);
         if (isAdminOpen && onExitAdmin) {
           onExitAdmin();
         } else {
-          onNavigateHome();
+          onNavigatePath('/');
         }
       }}
       className="inline-flex items-center gap-2.5 text-[#F2EFE9] hover:text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#9E1B24] rounded-lg px-1"
@@ -67,11 +73,11 @@ export function Header({
         />
       )}
       <div className={alignment === 'center' ? 'text-center' : 'text-left'}>
-        <span className="block font-display text-xl sm:text-2xl font-semibold tracking-[0.16em] leading-none">
+        <span className="block font-display text-lg sm:text-xl lg:text-2xl font-semibold tracking-[0.16em] leading-none">
           {settings.brandName || 'ITALO BELMONTE'}
         </span>
         {settings.tagline && (
-          <span className="hidden lg:block mt-1 text-[10px] tracking-[0.22em] uppercase text-[#B5B2AA] leading-none">
+          <span className="hidden xl:block mt-1 text-[10px] tracking-[0.22em] uppercase text-[#B5B2AA] leading-none">
             {settings.tagline}
           </span>
         )}
@@ -141,21 +147,28 @@ export function Header({
   const NavLinks = (
     <nav
       aria-label="Navegação principal"
-      className="hidden md:flex items-center gap-6 text-sm font-medium text-[#B5B2AA]"
+      className="hidden md:flex items-center gap-4 lg:gap-5 text-xs lg:text-sm font-medium text-[#B5B2AA]"
     >
-      {navItems.map((item) => (
-        <a
-          key={item.href}
-          href={item.href}
-          onClick={(e) => {
-            e.preventDefault();
-            handleNavClick(item.href);
-          }}
-          className="relative py-1.5 hover:text-[#F2EFE9] transition-colors duration-200 whitespace-nowrap shrink-0 after:absolute after:bottom-0 after:left-1/2 after:-translate-x-1/2 after:h-[2px] after:w-0 after:bg-[#B91C1C] hover:after:w-full after:transition-all after:duration-200 focus-visible:outline-none focus-visible:text-[#F2EFE9]"
-        >
-          {item.label}
-        </a>
-      ))}
+      {navItems.map((item) => {
+        const isActive = item.path !== '/' && currentPath.startsWith(item.path);
+        return (
+          <a
+            key={item.label}
+            href={item.path !== '/' ? item.path : item.hash}
+            onClick={(e) => {
+              e.preventDefault();
+              handleNavClick(item);
+            }}
+            className={`relative py-1.5 transition-colors duration-200 whitespace-nowrap shrink-0 after:absolute after:bottom-0 after:left-1/2 after:-translate-x-1/2 after:h-[2px] after:bg-[#B91C1C] after:transition-all after:duration-200 focus-visible:outline-none focus-visible:text-[#F2EFE9] ${
+              isActive
+                ? 'text-[#F2EFE9] after:w-full'
+                : 'hover:text-[#F2EFE9] after:w-0 hover:after:w-full'
+            }`}
+          >
+            {item.label}
+          </a>
+        );
+      })}
     </nav>
   );
 
@@ -203,11 +216,11 @@ export function Header({
             <nav className="flex flex-col gap-1.5">
               {navItems.map((item) => (
                 <a
-                  key={item.href}
-                  href={item.href}
+                  key={item.label}
+                  href={item.path !== '/' ? item.path : item.hash}
                   onClick={(e) => {
                     e.preventDefault();
-                    handleNavClick(item.href);
+                    handleNavClick(item);
                   }}
                   className="py-2.5 px-3 rounded-[10px] text-base text-[#E5E2DC] hover:text-[#F2EFE9] hover:bg-[#13141B] transition-colors"
                 >
@@ -250,7 +263,7 @@ export function Header({
                 }}
                 className="btn-crimson w-full py-3 text-sm font-medium text-[#F2EFE9] cursor-pointer"
               >
-                Lançamento: Agonizante Victor
+                Ver Lançamento
               </button>
             )}
           </motion.div>

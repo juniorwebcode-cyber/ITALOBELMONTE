@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   BookText,
   Calendar,
@@ -19,6 +20,10 @@ interface BlogSectionProps {
   settings: SiteSettings;
   selectedPost: BlogPost | null;
   onSelectPost: (post: BlogPost | null) => void;
+  isDedicatedPage?: boolean;
+  onOpenBlogPage?: () => void;
+  onBackHome?: () => void;
+  onNavigateNewsletter?: () => void;
 }
 
 function ArticleReaderOverlay({
@@ -190,13 +195,16 @@ export function BlogSection({
   settings,
   selectedPost,
   onSelectPost,
+  isDedicatedPage = false,
+  onOpenBlogPage,
+  onBackHome,
+  onNavigateNewsletter,
 }: BlogSectionProps) {
   return (
     <section
       id="diario"
       className="relative z-20 w-full border-b border-[#1A1B22] bg-[#08090C] overflow-hidden"
     >
-      {/* Optional full-bleed ambient banner */}
       {settings.blogBannerUrl && (
         <>
           <div className="absolute inset-0 pointer-events-none opacity-12">
@@ -215,7 +223,50 @@ export function BlogSection({
         </>
       )}
 
-      <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 pt-16 sm:pt-20 pb-10 border-b border-[#1A1B22]">
+      {/* Dedicated /diario Topic Navigation Bar */}
+      {isDedicatedPage && (
+        <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 pt-8">
+          <nav
+            aria-label="Navegação do Diário"
+            className="pb-4 border-b border-[#1A1B22] flex flex-wrap items-center justify-between gap-3"
+          >
+            {onBackHome && (
+              <button
+                type="button"
+                onClick={onBackHome}
+                className="btn-obsidian inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#E5E2DC] cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Início</span>
+              </button>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <a
+                href="#lista-artigos"
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.querySelector('#lista-artigos')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="px-3.5 py-1.5 rounded-[8px] bg-[#9E1B24] text-[#F2EFE9]"
+              >
+                Todos os Artigos ({posts.length})
+              </a>
+              {onNavigateNewsletter && (
+                <button
+                  type="button"
+                  onClick={onNavigateNewsletter}
+                  className="px-3.5 py-1.5 rounded-[8px] bg-[#0C0D12] border border-[#20222D] text-[#C8C4BC] hover:text-[#F2EFE9] cursor-pointer"
+                >
+                  Receber no E-mail
+                </button>
+              )}
+            </div>
+          </nav>
+        </div>
+      )}
+
+      <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-6 lg:px-8 pt-14 sm:pt-18 pb-10 border-b border-[#1A1B22]">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <p className="text-xs tracking-[0.2em] uppercase text-[#D4404A] font-semibold">
@@ -225,103 +276,118 @@ export function BlogSection({
               Diário de Sombras
             </h2>
           </div>
-          <p className="text-sm text-[#C8C4BC] max-w-md leading-relaxed">
-            Bastidores de escrita, notas de pesquisa, reflexões sobre suspense e anúncios de novos lançamentos.
-          </p>
+
+          <div className="flex flex-col items-start md:items-end gap-3">
+            <p className="text-sm text-[#C8C4BC] max-w-md leading-relaxed md:text-right">
+              Bastidores de escrita, notas de pesquisa, reflexões sobre suspense e anúncios de novos lançamentos.
+            </p>
+            {!isDedicatedPage && onOpenBlogPage && (
+              <button
+                type="button"
+                onClick={onOpenBlogPage}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F3A6AC] hover:text-[#F2EFE9] cursor-pointer"
+              >
+                <span>Abrir página completa do Diário</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Full-Width Edge-Bleed Editorial Rows (No Cards) */}
-      {loading ? (
-        <div className="relative z-10 mx-auto max-w-5xl px-5 sm:px-6 py-16 space-y-6 animate-pulse">
-          <div className="h-32 bg-[#12131A] rounded-lg" />
-          <div className="h-32 bg-[#12131A] rounded-lg" />
-        </div>
-      ) : posts.length === 0 ? (
-        <div className="relative z-10 mx-auto max-w-4xl px-5 sm:px-6 py-16 text-center">
-          <BookText className="w-8 h-8 text-[#A6A39B] mx-auto mb-3" strokeWidth={1.25} />
-          <p className="font-display text-2xl text-[#F2EFE9]">Nenhum artigo publicado ainda</p>
-          <p className="mt-2 text-sm text-[#B5B2AA]">
-            Novas notas e ensaios serão publicados em breve.
-          </p>
-        </div>
-      ) : (
-        <div className="relative z-10 divide-y divide-[#1A1B22]">
-          {posts.map((post, idx) => {
-            const reverse = idx % 2 === 1;
-            return (
-              <article key={post.id} className="group w-full">
-                <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-                  <button
-                    type="button"
-                    onClick={() => onSelectPost(post)}
-                    className={`lg:col-span-5 relative min-h-[260px] sm:min-h-[340px] overflow-hidden bg-[#050507] cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9E1B24] ${
-                      reverse ? 'lg:order-2' : 'lg:order-1'
-                    }`}
-                  >
-                    <ResilientImage
-                      src={post.coverUrl}
-                      alt={post.title}
-                      fallbackTitle={post.title}
-                      className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-                      containerClassName="w-full h-full"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className={`absolute inset-0 bg-gradient-to-t from-[#08090C]/80 via-transparent to-transparent ${
-                        reverse
-                          ? 'lg:bg-gradient-to-l lg:from-transparent lg:to-[#08090C]'
-                          : 'lg:bg-gradient-to-r lg:from-transparent lg:to-[#08090C]'
+      {/* Full-Width Edge-Bleed Editorial Rows */}
+      <div id="lista-artigos">
+        {loading ? (
+          <div className="relative z-10 mx-auto max-w-5xl px-5 sm:px-6 py-16 space-y-6 animate-pulse">
+            <div className="h-32 bg-[#12131A] rounded-lg" />
+            <div className="h-32 bg-[#12131A] rounded-lg" />
+          </div>
+        ) : posts.length === 0 ? (
+          <div className="relative z-10 mx-auto max-w-4xl px-5 sm:px-6 py-16 text-center">
+            <BookText className="w-8 h-8 text-[#A6A39B] mx-auto mb-3" strokeWidth={1.25} />
+            <p className="font-display text-2xl text-[#F2EFE9]">Nenhum artigo publicado ainda</p>
+            <p className="mt-2 text-sm text-[#B5B2AA]">
+              Novas notas e ensaios serão publicados em breve.
+            </p>
+          </div>
+        ) : (
+          <div className="relative z-10 divide-y divide-[#1A1B22]">
+            {posts.map((post, idx) => {
+              const reverse = idx % 2 === 1;
+              return (
+                <article key={post.id} className="group w-full">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+                    <button
+                      type="button"
+                      onClick={() => onSelectPost(post)}
+                      className={`lg:col-span-5 relative min-h-[260px] sm:min-h-[340px] overflow-hidden bg-[#050507] cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9E1B24] ${
+                        reverse ? 'lg:order-2' : 'lg:order-1'
                       }`}
-                    />
-                  </button>
+                    >
+                      <ResilientImage
+                        src={post.coverUrl}
+                        alt={post.title}
+                        fallbackTitle={post.title}
+                        className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                        containerClassName="w-full h-full"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className={`absolute inset-0 bg-gradient-to-t from-[#08090C]/80 via-transparent to-transparent ${
+                          reverse
+                            ? 'lg:bg-gradient-to-l lg:from-transparent lg:to-[#08090C]'
+                            : 'lg:bg-gradient-to-r lg:from-transparent lg:to-[#08090C]'
+                        }`}
+                      />
+                    </button>
 
-                  <div
-                    className={`lg:col-span-7 flex items-center py-10 sm:py-14 px-5 sm:px-10 lg:px-16 ${
-                      reverse ? 'lg:order-1 lg:justify-end' : 'lg:order-2'
-                    }`}
-                  >
-                    <div className="w-full max-w-xl space-y-4">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#C8C4BC]">
-                        <span className="font-mono-tabular">
-                          {formatFirestoreDate(post.publishedAt)}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>{formatReadingTime(post.readingTime)}</span>
-                      </div>
+                    <div
+                      className={`lg:col-span-7 flex items-center py-10 sm:py-14 px-5 sm:px-10 lg:px-16 ${
+                        reverse ? 'lg:order-1 lg:justify-end' : 'lg:order-2'
+                      }`}
+                    >
+                      <div className="w-full max-w-xl space-y-4">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#C8C4BC]">
+                          <span className="font-mono-tabular">
+                            {formatFirestoreDate(post.publishedAt)}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>{formatReadingTime(post.readingTime)}</span>
+                        </div>
 
-                      <h3 className="font-display text-2xl sm:text-4xl font-semibold leading-snug text-[#F2EFE9]">
-                        <button
-                          type="button"
-                          onClick={() => onSelectPost(post)}
-                          className="text-left cursor-pointer hover:underline decoration-[#9E1B24] underline-offset-4"
-                        >
-                          {post.title}
-                        </button>
-                      </h3>
+                        <h3 className="font-display text-2xl sm:text-4xl font-semibold leading-snug text-[#F2EFE9]">
+                          <button
+                            type="button"
+                            onClick={() => onSelectPost(post)}
+                            className="text-left cursor-pointer hover:underline decoration-[#9E1B24] underline-offset-4"
+                          >
+                            {post.title}
+                          </button>
+                        </h3>
 
-                      <p className="text-[15px] leading-relaxed text-[#B8B4AC]">
-                        {post.excerpt}
-                      </p>
+                        <p className="text-[15px] leading-relaxed text-[#B8B4AC]">
+                          {post.excerpt}
+                        </p>
 
-                      <div className="pt-2">
-                        <button
-                          type="button"
-                          onClick={() => onSelectPost(post)}
-                          className="btn-obsidian group/btn inline-flex items-center gap-2 px-5 py-2.5 text-xs font-medium text-[#F2EFE9] cursor-pointer"
-                        >
-                          <span>Ler artigo completo</span>
-                          <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:translate-x-1" />
-                        </button>
+                        <div className="pt-2">
+                          <button
+                            type="button"
+                            onClick={() => onSelectPost(post)}
+                            className="btn-obsidian group/btn inline-flex items-center gap-2 px-5 py-2.5 text-xs font-medium text-[#F2EFE9] cursor-pointer"
+                          >
+                            <span>Ler artigo completo</span>
+                            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:translate-x-1" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       <AnimatePresence>
         {selectedPost && (

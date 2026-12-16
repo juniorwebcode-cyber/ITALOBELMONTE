@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { ArrowRight, BellRing, BookOpen, ShoppingBag } from 'lucide-react';
 import { motion, useScroll, useTransform } from 'motion/react';
 import { HERO_IMAGE_PATH } from '../data/showcaseDefaults';
@@ -7,18 +7,20 @@ import { ResilientImage } from './ResilientImage';
 
 interface HeroSectionProps {
   featuredWork: Work;
+  works: Work[];
   settings: SiteSettings;
   onOpenWorkPage: (work: Work) => void;
+  onOpenLaunchPage: () => void;
   onOpenWaitlist: (work: Work) => void;
-  onExploreWorks: () => void;
 }
 
 export function HeroSection({
   featuredWork,
+  works,
   settings,
   onOpenWorkPage,
+  onOpenLaunchPage,
   onOpenWaitlist,
-  onExploreWorks,
 }: HeroSectionProps) {
   const heroRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({
@@ -44,6 +46,28 @@ export function HeroSection({
     ? 'Reservar'
     : 'Comprar';
 
+  const tickerItems = useMemo(() => {
+    if (settings.heroTickerMode === 'custom' && settings.heroTickerText.trim()) {
+      const parsed = settings.heroTickerText
+        .split(/[·,|]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (parsed.length > 0) return parsed;
+    }
+
+    const genreSet = new Set<string>();
+    works.forEach((w) => {
+      if (w.genre) genreSet.add(w.genre);
+      w.genres?.forEach((g) => {
+        if (g) genreSet.add(g);
+      });
+    });
+    const genreList = Array.from(genreSet);
+    return genreList.length > 0
+      ? genreList
+      : ['Terror Psicológico', 'Drama Sombrio', 'Suspense Literário'];
+  }, [settings.heroTickerMode, settings.heroTickerText, works]);
+
   const handlePrimaryAction = () => {
     if (isComingSoon || !featuredWork.externalLink) {
       if (isComingSoon) {
@@ -67,7 +91,7 @@ export function HeroSection({
       id="topo"
       className="relative w-full border-b border-[#1A1B22] bg-[#050507] overflow-hidden"
     >
-      {/* Full-bleed atmospheric background banner (Riley Sager editorial scale) */}
+      {/* Full-bleed atmospheric background banner */}
       <motion.div
         style={settings.scrollMotionEnabled ? { y: bgY } : undefined}
         className="absolute inset-0 pointer-events-none"
@@ -101,7 +125,7 @@ export function HeroSection({
           >
             <button
               type="button"
-              onClick={() => onOpenWorkPage(featuredWork)}
+              onClick={onOpenLaunchPage}
               className="group relative w-full max-w-[300px] sm:max-w-[340px] aspect-[3/4] rounded-xl overflow-hidden border border-[#2B2D3A] bg-[#0A0B0F] shadow-[0_32px_80px_-16px_rgba(0,0,0,0.95)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9E1B24]"
             >
               <ResilientImage
@@ -176,42 +200,34 @@ export function HeroSection({
 
               <button
                 type="button"
-                onClick={() => onOpenWorkPage(featuredWork)}
+                onClick={onOpenLaunchPage}
                 className="btn-obsidian group inline-flex items-center gap-2 px-5 py-3.5 text-xs sm:text-sm font-medium text-[#F2EFE9] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#9E1B24]"
               >
                 <BookOpen className="w-4 h-4 text-[#D4404A]" />
-                <span>Ficha &amp; prévia de leitura</span>
+                <span>Página do Lançamento</span>
                 <ArrowRight className="w-3.5 h-3.5 text-[#B5B2AA] transition-transform duration-200 group-hover:translate-x-1" />
-              </button>
-
-              <button
-                type="button"
-                onClick={onExploreWorks}
-                className="px-3 py-3 text-xs font-medium text-[#C8C4BC] hover:text-[#F2EFE9] underline underline-offset-4 cursor-pointer whitespace-nowrap"
-              >
-                Ver catálogo completo
               </button>
             </div>
           </motion.div>
         </div>
 
-        {/* Full-Width Smooth Marquee Literary Ribbon */}
-        <div className="mt-14 pt-5 border-t border-[#181922] overflow-hidden">
-          <div className="flex w-max animate-marquee-drift text-xs tracking-[0.22em] uppercase text-[#A6A39B]">
-            {[0, 1].map((dup) => (
-              <div key={dup} className="flex items-center gap-8 pr-8 whitespace-nowrap">
-                <span>Terror Psicológico</span>
-                <span aria-hidden="true">·</span>
-                <span>Romances &amp; Contos</span>
-                <span aria-hidden="true">·</span>
-                <span>Suspense Literário</span>
-                <span aria-hidden="true">·</span>
-                <span>Drama de Câmara</span>
-                <span aria-hidden="true">·</span>
-                <span>Edições Digitais &amp; Impressas</span>
-                <span aria-hidden="true">·</span>
-              </div>
-            ))}
+        {/* Constrained Compact Marquee Ribbon (Editable or Pulled from Genres) */}
+        <div className="mt-12 pt-5 border-t border-[#181922] flex justify-center">
+          <div className="w-full max-w-md sm:max-w-lg overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_14%,black_86%,transparent)]">
+            <div className="flex w-max animate-marquee-drift text-[11px] tracking-[0.22em] uppercase text-[#B5B2AA]">
+              {[0, 1].map((dup) => (
+                <div key={dup} className="flex items-center gap-6 pr-6 whitespace-nowrap">
+                  {tickerItems.map((item, idx) => (
+                    <span key={`${dup}-${idx}`} className="inline-flex items-center gap-6">
+                      <span>{item}</span>
+                      <span aria-hidden="true" className="text-[#9E1B24]">
+                        ·
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

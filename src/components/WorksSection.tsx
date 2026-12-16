@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
   BellRing,
   BookOpen,
@@ -21,6 +23,9 @@ interface WorksSectionProps {
   onSelectWork: (work: Work | null) => void;
   onOpenWorkPage: (work: Work) => void;
   onOpenWaitlist: (work: Work) => void;
+  isDedicatedPage?: boolean;
+  onOpenCatalogPage?: () => void;
+  onBackHome?: () => void;
 }
 
 const STATUS_LABELS: Record<WorkStatus, string> = {
@@ -47,6 +52,9 @@ export function WorksSection({
   onSelectWork,
   onOpenWorkPage,
   onOpenWaitlist,
+  isDedicatedPage = false,
+  onOpenCatalogPage,
+  onBackHome,
 }: WorksSectionProps) {
   const [typeFilter, setTypeFilter] = useState<'todos' | WorkType>('todos');
   const [statusFilter, setStatusFilter] = useState<'todos' | WorkStatus>('todos');
@@ -124,9 +132,82 @@ export function WorksSection({
   return (
     <section
       id="obras"
-      className="relative z-20 border-b border-[#1A1B22] bg-[#07080B] py-16 sm:py-20 lg:py-28"
+      className="relative z-20 border-b border-[#1A1B22] bg-[#07080B] py-14 sm:py-20 lg:py-24"
     >
-      <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
+        {/* Topic Navigation Menu on Dedicated /obras Page */}
+        {isDedicatedPage && (
+          <nav
+            aria-label="Navegação do catálogo"
+            className="mb-10 pb-4 border-b border-[#1A1B22] flex flex-wrap items-center justify-between gap-3"
+          >
+            {onBackHome && (
+              <button
+                type="button"
+                onClick={onBackHome}
+                className="btn-obsidian inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#E5E2DC] cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Início</span>
+              </button>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setTypeFilter('todos');
+                  setStatusFilter('todos');
+                  setActiveGenre('Todos');
+                }}
+                className={`px-3.5 py-1.5 rounded-[8px] border cursor-pointer transition-colors ${
+                  typeFilter === 'todos' && statusFilter === 'todos'
+                    ? 'bg-[#9E1B24] border-[#9E1B24] text-[#F2EFE9]'
+                    : 'bg-[#0C0D12] border-[#20222D] text-[#C8C4BC] hover:text-[#F2EFE9]'
+                }`}
+              >
+                Catálogo Completo
+              </button>
+              <button
+                type="button"
+                onClick={() => setTypeFilter('livro')}
+                className={`px-3.5 py-1.5 rounded-[8px] border cursor-pointer transition-colors ${
+                  typeFilter === 'livro'
+                    ? 'bg-[#9E1B24] border-[#9E1B24] text-[#F2EFE9]'
+                    : 'bg-[#0C0D12] border-[#20222D] text-[#C8C4BC] hover:text-[#F2EFE9]'
+                }`}
+              >
+                Livros &amp; Romances
+              </button>
+              <button
+                type="button"
+                onClick={() => setTypeFilter('conto')}
+                className={`px-3.5 py-1.5 rounded-[8px] border cursor-pointer transition-colors ${
+                  typeFilter === 'conto'
+                    ? 'bg-[#9E1B24] border-[#9E1B24] text-[#F2EFE9]'
+                    : 'bg-[#0C0D12] border-[#20222D] text-[#C8C4BC] hover:text-[#F2EFE9]'
+                }`}
+              >
+                Contos
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTypeFilter('todos');
+                  setStatusFilter('em_breve');
+                }}
+                className={`px-3.5 py-1.5 rounded-[8px] border cursor-pointer transition-colors ${
+                  statusFilter === 'em_breve'
+                    ? 'bg-[#9E1B24] border-[#9E1B24] text-[#F2EFE9]'
+                    : 'bg-[#0C0D12] border-[#20222D] text-[#C8C4BC] hover:text-[#F2EFE9]'
+                }`}
+              >
+                Em Breve
+              </button>
+            </div>
+          </nav>
+        )}
+
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[#1A1B22]">
           <div>
             <p className="text-xs tracking-[0.2em] uppercase text-[#D4404A] font-semibold">
@@ -169,7 +250,7 @@ export function WorksSection({
               ))}
             </div>
 
-            {/* Status Filter */}
+            {/* Status Filter: Todos | Publicados | Pré-venda | Em breve */}
             <div
               role="group"
               aria-label="Filtrar por status"
@@ -177,7 +258,7 @@ export function WorksSection({
             >
               {(
                 [
-                  { id: 'todos', label: 'Qualquer status' },
+                  { id: 'todos', label: 'Todos' },
                   { id: 'publicado', label: 'Publicados' },
                   { id: 'pre_venda', label: 'Pré-venda' },
                   { id: 'em_breve', label: 'Em breve' },
@@ -210,7 +291,7 @@ export function WorksSection({
               <button
                 type="button"
                 onClick={() => setViewMode('grid')}
-                aria-label="Exibir em grade"
+                aria-label="Exibir em grade lado a lado"
                 className={`p-2 rounded-[8px] transition-colors cursor-pointer ${
                   viewMode === 'grid'
                     ? 'bg-[#1D1F29] text-[#F2EFE9]'
@@ -235,33 +316,46 @@ export function WorksSection({
           </div>
         </div>
 
-        {/* Genre Filter Strip */}
-        <div className="mt-5 flex flex-wrap items-center gap-1.5">
-          {genres.map((genre) => {
-            const active = activeGenre === genre;
-            return (
-              <button
-                key={genre}
-                type="button"
-                onClick={() => {
-                  setActiveGenre(genre);
-                  setCarouselIndex(0);
-                }}
-                className={`px-3.5 py-1.5 rounded-[8px] text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                  active
-                    ? 'bg-[#9E1B24] text-[#F2EFE9]'
-                    : 'bg-[#0D0E14] border border-[#1E2029] text-[#C8C4BC] hover:text-[#F2EFE9]'
-                }`}
-              >
-                {genre}
-              </button>
-            );
-          })}
+        {/* Genre Filter Strip & Dedicated Page Link */}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {genres.map((genre) => {
+              const active = activeGenre === genre;
+              return (
+                <button
+                  key={genre}
+                  type="button"
+                  onClick={() => {
+                    setActiveGenre(genre);
+                    setCarouselIndex(0);
+                  }}
+                  className={`px-3.5 py-1.5 rounded-[8px] text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                    active
+                      ? 'bg-[#9E1B24] text-[#F2EFE9]'
+                      : 'bg-[#0D0E14] border border-[#1E2029] text-[#C8C4BC] hover:text-[#F2EFE9]'
+                  }`}
+                >
+                  {genre}
+                </button>
+              );
+            })}
+          </div>
+
+          {!isDedicatedPage && onOpenCatalogPage && (
+            <button
+              type="button"
+              onClick={onOpenCatalogPage}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F3A6AC] hover:text-[#F2EFE9] cursor-pointer whitespace-nowrap"
+            >
+              <span>Abrir página dedicada de Obras</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
 
         {loading ? (
-          <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
-            {[1, 2, 3].map((n) => (
+          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[1, 2, 3, 4].map((n) => (
               <div
                 key={n}
                 className="rounded-xl border border-[#1A1B22] bg-[#0B0C10] p-4 animate-pulse space-y-4"
@@ -416,8 +510,8 @@ export function WorksSection({
             )}
           </div>
         ) : (
-          /* Cards ONLY for Works; card frame stays static on hover while inner cover image zooms smoothly */
-          <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+          /* All works (books & short stories) displayed side by side cleanly */
+          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {filteredWorks.map((work) => (
               <article
                 key={work.id}
@@ -438,11 +532,11 @@ export function WorksSection({
                   <div className="book-spine-shadow absolute inset-0 pointer-events-none" />
                 </button>
 
-                <div className="flex flex-1 flex-col justify-between p-4 pt-5">
+                <div className="flex flex-1 flex-col justify-between p-3 pt-4">
                   <div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#C8C4BC]">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#C8C4BC]">
                       <span className="font-medium text-[#F2EFE9]">
-                        {TYPE_LABELS[work.workType]}
+                        {work.workType === 'conto' ? 'Conto' : 'Livro'}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span
@@ -461,13 +555,13 @@ export function WorksSection({
                     </div>
 
                     {work.seriesName && (
-                      <p className="mt-1.5 text-xs text-[#B5B2AA]">
+                      <p className="mt-1 text-[11px] text-[#B5B2AA] truncate">
                         {work.seriesName}
-                        {work.seriesVolume ? ` · Volume ${work.seriesVolume}` : ''}
+                        {work.seriesVolume ? ` · Vol. ${work.seriesVolume}` : ''}
                       </p>
                     )}
 
-                    <h3 className="mt-2 font-display text-2xl sm:text-[1.75rem] font-semibold leading-tight text-[#F2EFE9]">
+                    <h3 className="mt-1.5 font-display text-xl sm:text-2xl font-semibold leading-tight text-[#F2EFE9]">
                       <button
                         type="button"
                         onClick={() => onOpenWorkPage(work)}
@@ -477,30 +571,24 @@ export function WorksSection({
                       </button>
                     </h3>
 
-                    {work.subtitle && (
-                      <p className="mt-1.5 font-display italic text-base text-[#D6D3CD]">
-                        {work.subtitle}
-                      </p>
-                    )}
-
-                    <p className="mt-3 text-sm leading-relaxed text-[#B8B4AC] line-clamp-3">
+                    <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-[#B8B4AC] line-clamp-3">
                       {work.synopsis}
                     </p>
                   </div>
 
-                  <div className="mt-6 pt-4 border-t border-[#161820] flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="mt-5 pt-3 border-t border-[#161820] flex flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => onSelectWork(work)}
-                      className="btn-obsidian px-3.5 py-2 text-xs font-medium text-[#F2EFE9] cursor-pointer whitespace-nowrap"
+                      className="btn-obsidian px-3 py-1.5 text-xs font-medium text-[#F2EFE9] cursor-pointer whitespace-nowrap"
                     >
-                      Sinopse &amp; prévia
+                      Sinopse
                     </button>
 
                     <button
                       type="button"
                       onClick={() => onOpenWorkPage(work)}
-                      className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium text-[#D6D3CD] hover:text-[#F2EFE9] cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-[#D6D3CD] hover:text-[#F2EFE9] cursor-pointer whitespace-nowrap"
                     >
                       <span>Ficha</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
@@ -537,7 +625,6 @@ export function WorksSection({
               aria-labelledby="work-modal-title"
               className="w-full max-w-3xl max-h-[92dvh] sm:max-h-[88dvh] flex flex-col rounded-t-2xl sm:rounded-2xl border border-[#242632] bg-[#0B0C10] overflow-hidden shadow-[0_32px_90px_-20px_rgba(0,0,0,0.96)]"
             >
-              {/* Always-visible Sticky Top Bar with accessible Close X */}
               <div className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-[#1A1B22] bg-[#0B0C10]">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-[#C8C4BC] min-w-0">
                   <span className="font-medium text-[#F2EFE9]">
@@ -557,7 +644,6 @@ export function WorksSection({
                 </button>
               </div>
 
-              {/* Internally Scrollable Content Area */}
               <div className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-8">
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-start">
                   <div className="md:col-span-5">
@@ -583,7 +669,7 @@ export function WorksSection({
 
                     {selectedWork.subtitle && (
                       <p className="mt-2 font-display italic text-lg text-[#D6D3CD]">
-                        {selectedWork.subtitle}
+                        “{selectedWork.subtitle}”
                       </p>
                     )}
 
@@ -599,7 +685,6 @@ export function WorksSection({
                       {selectedWork.genres?.join(', ') || selectedWork.genre}
                     </p>
 
-                    {/* Synopsis / Excerpt Tabs */}
                     <div className="mt-5 inline-flex items-center gap-1 p-1 rounded-[10px] bg-[#060709] border border-[#1D1F28] self-start">
                       <button
                         type="button"
@@ -654,7 +739,6 @@ export function WorksSection({
                 </div>
               </div>
 
-              {/* Sticky Footer Actions */}
               <div className="shrink-0 px-4 sm:px-6 py-3.5 border-t border-[#1A1B22] bg-[#0B0C10] flex flex-wrap items-center justify-between gap-2.5">
                 <button
                   type="button"

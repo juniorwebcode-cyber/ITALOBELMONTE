@@ -32,7 +32,7 @@
         },
         "samplePages": {
           "type": "array",
-          "description": "3 to 5 reading preview pages."
+          "description": "Reading preview pages (no strict 5-page cap)."
         },
         "coverUrl": {
           "type": "string",
@@ -216,10 +216,22 @@
         "authorBio": { "type": "string", "minLength": 1, "maxLength": 4000 },
         "backgroundImageUrl": { "type": "string", "minLength": 0, "maxLength": 450000 },
         "scrollMotionEnabled": { "type": "boolean" },
+        "heroTickerMode": { "type": "string", "enum": ["genres", "custom"] },
+        "heroTickerText": { "type": "string", "minLength": 0, "maxLength": 400 },
         "newsletterName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "newsletterDescription": { "type": "string", "minLength": 1, "maxLength": 600 },
         "newsletterPdfUrl": { "type": "string", "minLength": 0, "maxLength": 1000 },
         "newsletterPdfTitle": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "newsletterEmailSubject": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "newsletterEmailBody": { "type": "string", "minLength": 0, "maxLength": 3000 },
+        "preNewsletterQuote": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "preNewsletterQuoteAuthor": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "preNewsletterBannerUrl": { "type": "string", "minLength": 0, "maxLength": 450000 },
+        "launchSectionTitle": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "launchWorldText": { "type": "string", "minLength": 0, "maxLength": 4000 },
+        "launchCharactersText": { "type": "string", "minLength": 0, "maxLength": 4000 },
+        "launchCuriositiesText": { "type": "string", "minLength": 0, "maxLength": 4000 },
+        "launchBanners": { "type": "array", "description": "Up to 3 launch showcase banners." },
         "noindex": { "type": "boolean" },
         "instagramUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
         "threadsUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
@@ -231,8 +243,12 @@
       "required": [
         "brandName", "tagline", "logoUrl", "headerAlignment", "introEnabled", "introMode",
         "introQuote", "introImageUrl", "authorPhotoUrl", "authorHeadline", "authorBio",
-        "backgroundImageUrl", "scrollMotionEnabled", "newsletterName", "newsletterDescription",
-        "newsletterPdfUrl", "newsletterPdfTitle", "noindex", "instagramUrl", "threadsUrl",
+        "backgroundImageUrl", "scrollMotionEnabled", "heroTickerMode", "heroTickerText",
+        "newsletterName", "newsletterDescription", "newsletterPdfUrl", "newsletterPdfTitle",
+        "newsletterEmailSubject", "newsletterEmailBody",
+        "preNewsletterQuote", "preNewsletterQuoteAuthor", "preNewsletterBannerUrl",
+        "launchSectionTitle", "launchWorldText", "launchCharactersText", "launchCuriositiesText", "launchBanners",
+        "noindex", "instagramUrl", "threadsUrl",
         "heroBannerUrl", "blogBannerUrl", "newsletterBannerUrl", "updatedAt"
       ]
     },

@@ -95,7 +95,7 @@ export function normalizeWork(id: string, raw: Record<string, unknown>): Work {
     title,
     subtitle: typeof raw.subtitle === 'string' ? raw.subtitle : '',
     synopsis: typeof raw.synopsis === 'string' ? raw.synopsis : '',
-    samplePages: samplePagesRaw.slice(0, 5),
+    samplePages: samplePagesRaw.slice(0, 100),
     coverUrl: typeof raw.coverUrl === 'string' ? raw.coverUrl : '',
     bannerUrl: typeof raw.bannerUrl === 'string' ? raw.bannerUrl : '',
     externalLink: typeof raw.externalLink === 'string' ? raw.externalLink : '',
@@ -144,7 +144,7 @@ function sanitizeWorkPayload(input: WorkInput) {
   const cleanSamplePages = (input.samplePages || [])
     .map((p) => p.trim().slice(0, 4000))
     .filter(Boolean)
-    .slice(0, 5);
+    .slice(0, 100);
 
   const cleanFormats = (input.formats || [])
     .filter((f) => f && f.format.trim())
@@ -201,6 +201,15 @@ function sanitizePostPayload(input: BlogPostInput) {
 }
 
 function sanitizeSiteSettings(input: SiteSettings): Omit<SiteSettings, 'updatedAt'> {
+  const cleanBanners = (input.launchBanners || [])
+    .filter((b) => b && (b.imageUrl || b.title || b.caption))
+    .slice(0, 3)
+    .map((b) => ({
+      imageUrl: (b.imageUrl || '').trim().slice(0, 450000),
+      title: (b.title || '').trim().slice(0, 120),
+      caption: (b.caption || '').trim().slice(0, 400),
+    }));
+
   return {
     brandName: input.brandName.trim().slice(0, 100) || DEFAULT_SITE_SETTINGS.brandName,
     tagline: (input.tagline || '').trim().slice(0, 180),
@@ -222,6 +231,8 @@ function sanitizeSiteSettings(input: SiteSettings): Omit<SiteSettings, 'updatedA
     authorBio: input.authorBio.trim().slice(0, 4000) || DEFAULT_SITE_SETTINGS.authorBio,
     backgroundImageUrl: (input.backgroundImageUrl || '').trim().slice(0, 450000),
     scrollMotionEnabled: Boolean(input.scrollMotionEnabled),
+    heroTickerMode: input.heroTickerMode === 'custom' ? 'custom' : 'genres',
+    heroTickerText: (input.heroTickerText || '').trim().slice(0, 400),
     newsletterName:
       input.newsletterName.trim().slice(0, 120) || DEFAULT_SITE_SETTINGS.newsletterName,
     newsletterDescription:
@@ -229,6 +240,16 @@ function sanitizeSiteSettings(input: SiteSettings): Omit<SiteSettings, 'updatedA
       DEFAULT_SITE_SETTINGS.newsletterDescription,
     newsletterPdfUrl: (input.newsletterPdfUrl || '').trim().slice(0, 1000),
     newsletterPdfTitle: (input.newsletterPdfTitle || '').trim().slice(0, 140),
+    newsletterEmailSubject: (input.newsletterEmailSubject || '').trim().slice(0, 160),
+    newsletterEmailBody: (input.newsletterEmailBody || '').trim().slice(0, 3000),
+    preNewsletterQuote: (input.preNewsletterQuote || '').trim().slice(0, 500),
+    preNewsletterQuoteAuthor: (input.preNewsletterQuoteAuthor || '').trim().slice(0, 140),
+    preNewsletterBannerUrl: (input.preNewsletterBannerUrl || '').trim().slice(0, 450000),
+    launchSectionTitle: (input.launchSectionTitle || '').trim().slice(0, 160),
+    launchWorldText: (input.launchWorldText || '').trim().slice(0, 4000),
+    launchCharactersText: (input.launchCharactersText || '').trim().slice(0, 4000),
+    launchCuriositiesText: (input.launchCuriositiesText || '').trim().slice(0, 4000),
+    launchBanners: cleanBanners,
     noindex: Boolean(input.noindex),
     instagramUrl: (input.instagramUrl || '').trim().slice(0, 500),
     threadsUrl: (input.threadsUrl || '').trim().slice(0, 500),

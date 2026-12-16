@@ -21,11 +21,44 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     'Italo Belmonte escreve ficção psicológica, terror atmosférico e drama de câmara. Sua prosa investiga o ponto exato em que a memória protege uma mentira necessária — e o medo surge não de monstros distantes, mas daquilo que reconhecemos dentro da própria casa.\n\nEntre romances de longa extensão e contos noturnos, suas histórias exploram culpa herdada, luto silencioso e relações humanas levadas ao limite.',
   backgroundImageUrl: '',
   scrollMotionEnabled: true,
+  heroTickerMode: 'genres',
+  heroTickerText: 'Terror Psicológico · Drama Sombrio · Suspense Literário · Contos Noturnos',
   newsletterName: 'Cartas da Meia-Noite',
   newsletterDescription:
     'Inscreva-se para receber gratuitamente nosso PDF exclusivo de contos sombrios, além de capítulos preliminares e avisos de pré-venda.',
   newsletterPdfUrl: '',
   newsletterPdfTitle: 'Contos da Madrugada — Edição Gratuita',
+  newsletterEmailSubject: 'Bem-vindo(a) às Cartas da Meia-Noite — Seu PDF gratuito',
+  newsletterEmailBody:
+    'Obrigado por se juntar às Cartas da Meia-Noite!\n\nAbaixo está o link direto para confirmar sua inscrição e baixar gratuitamente nossa seleção de contos sombrios em PDF. Prepare o café e boa leitura.',
+  preNewsletterQuote:
+    'Algumas portas não deveriam lembrar quem as fechou — e certos silêncios só terminam quando alguém lê até a última página.',
+  preNewsletterQuoteAuthor: 'Agonizante Victor — Italo Belmonte',
+  preNewsletterBannerUrl: '/src/assets/images/blog_escada_sombras_1797359858364.jpg',
+  launchSectionTitle: 'Bastidores do Lançamento: O Mundo de Agonizante Victor',
+  launchWorldText:
+    'Um casarão isolado do século passado onde o relógio da sala parou às 02h41. Os corredores mudam de proporção à noite, e o nevoeiro constante isola a propriedade de qualquer socorro imediato.',
+  launchCharactersText:
+    'Victor retorna à casa após o colapso de seu último trabalho, confrontado por cartas escritas em sua própria caligrafia e memórias divergentes mantidas por sua família.',
+  launchCuriositiesText:
+    'Inspirado na arquitetura de dramas psicológicos fechados e terror literário contemporâneo, o romance foi escrito quase integralmente durante madrugadas silenciosas para preservar a cadência sufocante de cada capítulo.',
+  launchBanners: [
+    {
+      imageUrl: HERO_IMAGE_PATH,
+      title: 'A Casa no Alto da Serra',
+      caption: 'Corredores estreitos, papéis de parede descascados e um segundo andar que ecoa passos que ninguém deu.',
+    },
+    {
+      imageUrl: '/src/assets/images/blog_manuscrito_noite_1797359858572.jpg',
+      title: 'O Diário Sem Remetente',
+      caption: 'Folhas dobradas na escrivaninha trazem confissões anteriores ao retorno de Victor.',
+    },
+    {
+      imageUrl: '/src/assets/images/blog_escada_sombras_1797359858364.jpg',
+      title: 'A Escada das 02h41',
+      caption: 'O limite entre a lucidez cansada e a culpa herdada dentro de uma mesma família.',
+    },
+  ],
   noindex: true,
   instagramUrl: INSTAGRAM_URL,
   threadsUrl: THREADS_URL,

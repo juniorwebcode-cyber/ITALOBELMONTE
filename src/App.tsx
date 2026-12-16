@@ -17,6 +17,7 @@ import { HeroSection } from './components/HeroSection';
 import { IntroCurtain } from './components/IntroCurtain';
 import { LegalDocType, LegalModals } from './components/LegalModals';
 import { NewsletterSection } from './components/NewsletterSection';
+import { PreNewsletterQuoteSection } from './components/PreNewsletterQuoteSection';
 import { ResilientImage } from './components/ResilientImage';
 import { WorkDetailPage } from './components/WorkDetailPage';
 import { WorksSection } from './components/WorksSection';
@@ -52,6 +53,9 @@ const AdminPanel = lazy(() =>
 
 type AppRoute =
   | { type: 'home' }
+  | { type: 'launch' }
+  | { type: 'obras' }
+  | { type: 'diario' }
   | { type: 'admin' }
   | { type: 'work'; slug: string };
 
@@ -64,6 +68,18 @@ function parseAppRoute(): { route: AppRoute; initialLegal: LegalDocType } {
 
   if (path === '/admin' || path.startsWith('/admin/') || hash === '#/admin') {
     return { route: { type: 'admin' }, initialLegal: null };
+  }
+
+  if (path === '/lancamento' || path === '/lancamento/' || hash === '#/lancamento') {
+    return { route: { type: 'launch' }, initialLegal: null };
+  }
+
+  if (path === '/obras' || path === '/obras/' || hash === '#/obras') {
+    return { route: { type: 'obras' }, initialLegal: null };
+  }
+
+  if (path === '/diario' || path === '/diario/' || path === '/blog' || hash === '#/diario') {
+    return { route: { type: 'diario' }, initialLegal: null };
   }
 
   if (path.startsWith('/obra/')) {
@@ -286,7 +302,29 @@ function MainExperience() {
     );
   }, [activeWorkPage, works]);
 
-  // Dynamic SEO & Meta Tags per Book Page + Staging noindex flag
+  const launchRelatedSeriesWorks = useMemo(() => {
+    if (!featuredWork.seriesName) return [];
+    return works.filter(
+      (w) =>
+        w.id !== featuredWork.id &&
+        w.seriesName.trim().toLowerCase() === featuredWork.seriesName.trim().toLowerCase()
+    );
+  }, [featuredWork, works]);
+
+  const currentPath =
+    route.type === 'launch'
+      ? '/lancamento'
+      : route.type === 'obras'
+      ? '/obras'
+      : route.type === 'diario'
+      ? '/diario'
+      : route.type === 'work'
+      ? `/obra/${route.slug}`
+      : route.type === 'admin'
+      ? '/admin'
+      : '/';
+
+  // Dynamic SEO & Meta Tags per Route + Staging noindex flag
   useEffect(() => {
     setMetaContent('meta[name="robots"]', settings.noindex ? 'noindex, nofollow' : 'index, follow');
 
@@ -295,6 +333,35 @@ function MainExperience() {
     if (route.type === 'admin') {
       document.title = `Painel Editorial — ${brand}`;
       setMetaContent('meta[name="robots"]', 'noindex, nofollow');
+      return;
+    }
+
+    if (route.type === 'launch') {
+      const pageTitle = `Lançamento: ${featuredWork.title} — ${brand}`;
+      const desc = featuredWork.synopsis.slice(0, 160);
+      const coverAbs = toAbsoluteUrl(featuredWork.coverUrl);
+      document.title = pageTitle;
+      setMetaContent('meta[name="description"]', desc);
+      setMetaContent('meta[property="og:title"]', pageTitle);
+      setMetaContent('meta[property="og:description"]', desc);
+      setMetaContent('meta[name="twitter:title"]', pageTitle);
+      setMetaContent('meta[name="twitter:description"]', desc);
+      if (coverAbs) {
+        setMetaContent('meta[property="og:image"]', coverAbs);
+        setMetaContent('meta[name="twitter:image"]', coverAbs);
+      }
+      return;
+    }
+
+    if (route.type === 'obras') {
+      document.title = `Obras & Catálogo — ${brand}`;
+      setMetaContent('meta[name="description"]', `Conheça todos os livros e contos de ${brand}.`);
+      return;
+    }
+
+    if (route.type === 'diario') {
+      document.title = `Diário do Autor — ${brand}`;
+      setMetaContent('meta[name="description"]', `Bastidores, crônicas e ensaios de ${brand}.`);
       return;
     }
 
@@ -390,15 +457,17 @@ function MainExperience() {
         <>
           <ScrollProgressBar />
           <AmbientSpotlight />
-          <ScrollToTopButton />
         </>
       )}
 
+      {route.type !== 'admin' && <ScrollToTopButton />}
+
       <Header
         settings={settings}
-        onOpenFeatured={() => handleOpenWorkPage(featuredWork)}
+        currentPath={currentPath}
+        onNavigatePath={navigateTo}
         onNavigateSection={handleNavigateSection}
-        onNavigateHome={() => navigateTo('/')}
+        onOpenFeatured={() => navigateTo('/lancamento')}
         isAdminOpen={route.type === 'admin' && isAdminSessionActive}
         onExitAdmin={() => navigateTo('/')}
       />
@@ -467,6 +536,85 @@ function MainExperience() {
                   </button>
                 </motion.div>
               )
+            ) : route.type === 'launch' ? (
+              <motion.div
+                key={`launch-page-${featuredWork.id}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25 }}
+              >
+                <WorkDetailPage
+                  work={featuredWork}
+                  relatedSeriesWorks={launchRelatedSeriesWorks}
+                  settings={settings}
+                  isLaunchView={true}
+                  onBack={() => navigateTo('/')}
+                  onOpenWorkPage={handleOpenWorkPage}
+                  onOpenWaitlist={(w) => setWaitlistWork(w)}
+                />
+                <PreNewsletterQuoteSection settings={settings} />
+                <NewsletterSection
+                  settings={settings}
+                  onOpenLegal={(doc) => setLegalDoc(doc)}
+                  showUnsubscribeBox={showUnsubscribeBox}
+                  onToggleUnsubscribeBox={setShowUnsubscribeBox}
+                />
+              </motion.div>
+            ) : route.type === 'obras' ? (
+              <motion.div
+                key="obras-page"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25 }}
+              >
+                <WorksSection
+                  works={works}
+                  loading={false}
+                  selectedWork={selectedWorkModal}
+                  onSelectWork={setSelectedWorkModal}
+                  onOpenWorkPage={handleOpenWorkPage}
+                  onOpenWaitlist={(w) => setWaitlistWork(w)}
+                  isDedicatedPage={true}
+                  onBackHome={() => navigateTo('/')}
+                />
+                <PreNewsletterQuoteSection settings={settings} />
+                <NewsletterSection
+                  settings={settings}
+                  onOpenLegal={(doc) => setLegalDoc(doc)}
+                  showUnsubscribeBox={showUnsubscribeBox}
+                  onToggleUnsubscribeBox={setShowUnsubscribeBox}
+                />
+              </motion.div>
+            ) : route.type === 'diario' ? (
+              <motion.div
+                key="diario-page"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25 }}
+              >
+                <BlogSection
+                  posts={posts}
+                  loading={false}
+                  settings={settings}
+                  selectedPost={selectedPostModal}
+                  onSelectPost={setSelectedPostModal}
+                  isDedicatedPage={true}
+                  onBackHome={() => navigateTo('/')}
+                  onNavigateNewsletter={() =>
+                    document.querySelector('#newsletter')?.scrollIntoView({ behavior: 'smooth' })
+                  }
+                />
+                <PreNewsletterQuoteSection settings={settings} />
+                <NewsletterSection
+                  settings={settings}
+                  onOpenLegal={(doc) => setLegalDoc(doc)}
+                  showUnsubscribeBox={showUnsubscribeBox}
+                  onToggleUnsubscribeBox={setShowUnsubscribeBox}
+                />
+              </motion.div>
             ) : route.type === 'work' && activeWorkPage ? (
               <motion.div
                 key={`work-page-${activeWorkPage.id}`}
@@ -478,7 +626,8 @@ function MainExperience() {
                 <WorkDetailPage
                   work={activeWorkPage}
                   relatedSeriesWorks={relatedSeriesWorks}
-                  onBack={() => navigateTo('/')}
+                  settings={settings}
+                  onBack={() => navigateTo('/obras')}
                   onOpenWorkPage={handleOpenWorkPage}
                   onOpenWaitlist={(w) => setWaitlistWork(w)}
                 />
@@ -497,7 +646,7 @@ function MainExperience() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => navigateTo('/')}
+                  onClick={() => navigateTo('/obras')}
                   className="btn-crimson px-5 py-3 text-xs font-medium text-[#F2EFE9] cursor-pointer"
                 >
                   Voltar ao catálogo
@@ -513,10 +662,11 @@ function MainExperience() {
               >
                 <HeroSection
                   featuredWork={featuredWork}
+                  works={works}
                   settings={settings}
                   onOpenWorkPage={handleOpenWorkPage}
+                  onOpenLaunchPage={() => navigateTo('/lancamento')}
                   onOpenWaitlist={(w) => setWaitlistWork(w)}
-                  onExploreWorks={() => handleNavigateSection('#obras')}
                 />
 
                 <WorksSection
@@ -526,6 +676,8 @@ function MainExperience() {
                   onSelectWork={setSelectedWorkModal}
                   onOpenWorkPage={handleOpenWorkPage}
                   onOpenWaitlist={(w) => setWaitlistWork(w)}
+                  isDedicatedPage={false}
+                  onOpenCatalogPage={() => navigateTo('/obras')}
                 />
 
                 <AuthorBioSection settings={settings} />
@@ -536,7 +688,12 @@ function MainExperience() {
                   settings={settings}
                   selectedPost={selectedPostModal}
                   onSelectPost={setSelectedPostModal}
+                  isDedicatedPage={false}
+                  onOpenBlogPage={() => navigateTo('/diario')}
+                  onNavigateNewsletter={() => handleNavigateSection('#newsletter')}
                 />
+
+                <PreNewsletterQuoteSection settings={settings} />
 
                 <NewsletterSection
                   settings={settings}
@@ -552,6 +709,7 @@ function MainExperience() {
 
       <Footer
         settings={settings}
+        onNavigatePath={navigateTo}
         onNavigateSection={handleNavigateSection}
         onOpenLegal={(doc) => setLegalDoc(doc)}
         onOpenUnsubscribe={() => {

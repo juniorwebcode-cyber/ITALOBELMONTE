@@ -50,7 +50,7 @@ service cloud.firestore {
       data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
       data.subtitle is string && data.subtitle.size() <= 180 &&
       data.synopsis is string && data.synopsis.size() >= 1 && data.synopsis.size() <= 3000 &&
-      data.samplePages is list && data.samplePages.size() <= 5 && (data.samplePages.size() == 0 || data.samplePages[0] is string) &&
+      data.samplePages is list && data.samplePages.size() <= 100 && (data.samplePages.size() == 0 || data.samplePages[0] is string) &&
       data.coverUrl is string && data.coverUrl.size() <= 450000 &&
       data.bannerUrl is string && data.bannerUrl.size() <= 450000 &&
       data.externalLink is string && data.externalLink.size() <= 500 &&
@@ -134,15 +134,23 @@ service cloud.firestore {
       return data.keys().hasAll([
         'brandName', 'tagline', 'logoUrl', 'headerAlignment', 'introEnabled', 'introMode',
         'introQuote', 'introImageUrl', 'authorPhotoUrl', 'authorHeadline', 'authorBio',
-        'backgroundImageUrl', 'scrollMotionEnabled', 'newsletterName', 'newsletterDescription',
-        'newsletterPdfUrl', 'newsletterPdfTitle', 'noindex', 'instagramUrl', 'threadsUrl',
+        'backgroundImageUrl', 'scrollMotionEnabled', 'heroTickerMode', 'heroTickerText',
+        'newsletterName', 'newsletterDescription', 'newsletterPdfUrl', 'newsletterPdfTitle',
+        'newsletterEmailSubject', 'newsletterEmailBody',
+        'preNewsletterQuote', 'preNewsletterQuoteAuthor', 'preNewsletterBannerUrl',
+        'launchSectionTitle', 'launchWorldText', 'launchCharactersText', 'launchCuriositiesText', 'launchBanners',
+        'noindex', 'instagramUrl', 'threadsUrl',
         'heroBannerUrl', 'blogBannerUrl', 'newsletterBannerUrl', 'updatedAt'
       ]) &&
       data.keys().hasOnly([
         'brandName', 'tagline', 'logoUrl', 'headerAlignment', 'introEnabled', 'introMode',
         'introQuote', 'introImageUrl', 'authorPhotoUrl', 'authorHeadline', 'authorBio',
-        'backgroundImageUrl', 'scrollMotionEnabled', 'newsletterName', 'newsletterDescription',
-        'newsletterPdfUrl', 'newsletterPdfTitle', 'noindex', 'instagramUrl', 'threadsUrl',
+        'backgroundImageUrl', 'scrollMotionEnabled', 'heroTickerMode', 'heroTickerText',
+        'newsletterName', 'newsletterDescription', 'newsletterPdfUrl', 'newsletterPdfTitle',
+        'newsletterEmailSubject', 'newsletterEmailBody',
+        'preNewsletterQuote', 'preNewsletterQuoteAuthor', 'preNewsletterBannerUrl',
+        'launchSectionTitle', 'launchWorldText', 'launchCharactersText', 'launchCuriositiesText', 'launchBanners',
+        'noindex', 'instagramUrl', 'threadsUrl',
         'heroBannerUrl', 'blogBannerUrl', 'newsletterBannerUrl', 'updatedAt'
       ]) &&
       data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 100 &&
@@ -158,10 +166,22 @@ service cloud.firestore {
       data.authorBio is string && data.authorBio.size() >= 1 && data.authorBio.size() <= 4000 &&
       data.backgroundImageUrl is string && data.backgroundImageUrl.size() <= 450000 &&
       data.scrollMotionEnabled is bool &&
+      data.heroTickerMode in ['genres', 'custom'] &&
+      data.heroTickerText is string && data.heroTickerText.size() <= 400 &&
       data.newsletterName is string && data.newsletterName.size() >= 1 && data.newsletterName.size() <= 120 &&
       data.newsletterDescription is string && data.newsletterDescription.size() >= 1 && data.newsletterDescription.size() <= 600 &&
       data.newsletterPdfUrl is string && data.newsletterPdfUrl.size() <= 1000 &&
       data.newsletterPdfTitle is string && data.newsletterPdfTitle.size() <= 140 &&
+      data.newsletterEmailSubject is string && data.newsletterEmailSubject.size() <= 160 &&
+      data.newsletterEmailBody is string && data.newsletterEmailBody.size() <= 3000 &&
+      data.preNewsletterQuote is string && data.preNewsletterQuote.size() <= 500 &&
+      data.preNewsletterQuoteAuthor is string && data.preNewsletterQuoteAuthor.size() <= 140 &&
+      data.preNewsletterBannerUrl is string && data.preNewsletterBannerUrl.size() <= 450000 &&
+      data.launchSectionTitle is string && data.launchSectionTitle.size() <= 160 &&
+      data.launchWorldText is string && data.launchWorldText.size() <= 4000 &&
+      data.launchCharactersText is string && data.launchCharactersText.size() <= 4000 &&
+      data.launchCuriositiesText is string && data.launchCuriositiesText.size() <= 4000 &&
+      data.launchBanners is list && data.launchBanners.size() <= 3 && (data.launchBanners.size() == 0 || data.launchBanners[0] is map) &&
       data.noindex is bool &&
       data.instagramUrl is string && data.instagramUrl.size() <= 500 &&
       data.threadsUrl is string && data.threadsUrl.size() <= 500 &&

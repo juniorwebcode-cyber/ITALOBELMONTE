@@ -11,6 +11,7 @@ import {
   AlertCircle,
   BookOpen,
   Check,
+  Compass,
   Copy,
   Download,
   ExternalLink,
@@ -19,12 +20,15 @@ import {
   Loader2,
   LogOut,
   Mail,
+  Menu,
   Pencil,
   Plus,
+  Quote,
   Settings,
   Sparkles,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { DEFAULT_SITE_SETTINGS } from '../data/showcaseDefaults';
 import {
@@ -130,6 +134,7 @@ function formatBytes(bytes: number): string {
 
 export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('works');
+  const [adminMenuOpen, setAdminMenuOpen] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
 
   const [works, setWorks] = useState<Work[]>([]);
@@ -542,6 +547,16 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
     }
   };
 
+  const updateLaunchBanner = (
+    idx: number,
+    patch: Partial<{ title: string; caption: string; imageUrl: string }>
+  ) => {
+    setSiteSettings((prev) => ({
+      ...prev,
+      launchBanners: prev.launchBanners.map((b, i) => (i === idx ? { ...b, ...patch } : b)),
+    }));
+  };
+
   const handlePdfUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -783,40 +798,76 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
           </div>
         )}
 
-        {/* Navigation Tabs */}
-        <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-[#0B0C10] border border-[#1E2029]">
-          {(
-            [
-              { id: 'works', label: `Obras (${works.length})`, icon: BookOpen },
-              { id: 'posts', label: `Blog / Diário (${posts.length})`, icon: FileText },
-              {
-                id: 'newsletter',
-                label: `E-mails & Avisos (${subscribers.length + waitlist.length})`,
-                icon: Mail,
-              },
-              { id: 'settings', label: 'Identidade, Header & Site', icon: Settings },
-              { id: 'storage', label: `Storage (${assets.length})`, icon: FolderUp },
-            ] as const
-          ).map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-[9px] text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                  active
-                    ? 'bg-[#9E1B24] text-[#F2EFE9]'
-                    : 'text-[#C8C4BC] hover:text-[#F2EFE9] hover:bg-[#13141C]'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* Hamburger Navigation Menu */}
+        {(() => {
+          const adminNavItems = [
+            { id: 'works' as const, label: `Obras, Ficha & Prévia (${works.length})`, icon: BookOpen },
+            { id: 'launch' as const, label: 'Lançamento & Conteúdo Extra', icon: Compass },
+            { id: 'posts' as const, label: `Diário / Blog (${posts.length})`, icon: FileText },
+            {
+              id: 'newsletter' as const,
+              label: `Newsletter, Mensagem & Avisos (${subscribers.length + waitlist.length})`,
+              icon: Mail,
+            },
+            { id: 'settings' as const, label: 'Identidade, Header, Carrossel & Autor', icon: Settings },
+            { id: 'storage' as const, label: `Storage (${assets.length})`, icon: FolderUp },
+          ];
+          const currentTab = adminNavItems.find((t) => t.id === activeTab) || adminNavItems[0];
+          const CurrentIcon = currentTab.icon;
+
+          return (
+            <div className="relative">
+              <div className="flex items-center justify-between gap-4 p-2.5 sm:px-4 rounded-xl bg-[#0B0C10] border border-[#1E2029]">
+                <button
+                  type="button"
+                  onClick={() => setAdminMenuOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-3 px-3 py-2 rounded-[10px] bg-[#12131A] border border-[#262832] hover:border-[#9E1B24]/60 text-xs sm:text-sm font-medium text-[#F2EFE9] cursor-pointer transition-colors"
+                  aria-expanded={adminMenuOpen}
+                  aria-label="Abrir menu de seções do painel"
+                >
+                  {adminMenuOpen ? (
+                    <X className="w-4 h-4 text-[#D4404A]" />
+                  ) : (
+                    <Menu className="w-4 h-4 text-[#D4404A]" />
+                  )}
+                  <span>Menu do Painel</span>
+                </button>
+
+                <div className="flex items-center gap-2 text-xs sm:text-sm text-[#D6D3CD] truncate">
+                  <CurrentIcon className="w-4 h-4 text-[#D4404A] shrink-0" />
+                  <span className="truncate font-medium text-[#F2EFE9]">{currentTab.label}</span>
+                </div>
+              </div>
+
+              {adminMenuOpen && (
+                <div className="mt-2 rounded-xl border border-[#262832] bg-[#0B0C10] p-2 shadow-2xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                  {adminNavItems.map((tab) => {
+                    const Icon = tab.icon;
+                    const active = activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveTab(tab.id);
+                          setAdminMenuOpen(false);
+                        }}
+                        className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-[10px] text-left text-xs font-medium transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#9E1B24] text-[#F2EFE9]'
+                            : 'text-[#C8C4BC] hover:text-[#F2EFE9] hover:bg-[#13141C]'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span className="truncate">{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {loadingData ? (
           <div className="py-16 flex items-center justify-center gap-3 text-sm text-[#B5B2AA]">
@@ -1154,19 +1205,19 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
                 ))}
               </div>
 
-              {/* 3-5 Page Reading Sample Editor */}
+              {/* Unlimited Reading Sample Editor */}
               <div className="pt-2 border-t border-[#181922] space-y-2.5">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#D4404A]">
-                    Prévia de Leitura (até 5 páginas)
+                    Prévia de Leitura ({workForm.samplePages.length} páginas · sem limite)
                   </p>
-                  {workForm.samplePages.length < 5 && (
+                  {workForm.samplePages.length < 100 && (
                     <button
                       type="button"
                       onClick={() =>
                         setWorkForm((prev) => ({
                           ...prev,
-                          samplePages: [...prev.samplePages, ''].slice(0, 5),
+                          samplePages: [...prev.samplePages, ''].slice(0, 100),
                         }))
                       }
                       className="btn-obsidian px-2.5 py-1 text-[11px] text-[#F2EFE9] cursor-pointer"
@@ -1301,6 +1352,184 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
               )}
             </div>
           </div>
+        )}
+
+        {/* TAB: LAUNCH EXTRAS (UNIVERSO, PERSONAGENS & BANNERS) */}
+        {!loadingData && activeTab === 'launch' && (
+          <form
+            onSubmit={handleSaveSettings}
+            className="rounded-xl border border-[#1E2029] bg-[#0B0C10] p-6 sm:p-8 space-y-6"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#1A1B22]">
+              <div>
+                <h2 className="font-display text-3xl text-[#F2EFE9]">
+                  Conteúdo Extra do Lançamento
+                </h2>
+                <p className="text-xs text-[#B5B2AA]">
+                  Exibido logo após a prévia gratuita na página de Lançamento (/lancamento) e da obra em destaque.
+                </p>
+              </div>
+              <button
+                type="submit"
+                disabled={savingSettings}
+                className="btn-crimson px-6 py-2.5 text-xs font-medium text-[#F2EFE9] cursor-pointer inline-flex items-center gap-2 shrink-0"
+              >
+                {savingSettings && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>Salvar conteúdo do Lançamento</span>
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-xs text-[#D6D3CD] mb-1">
+                Título da seção extra
+              </label>
+              <input
+                type="text"
+                maxLength={140}
+                value={siteSettings.launchSectionTitle}
+                onChange={(e) =>
+                  setSiteSettings({ ...siteSettings, launchSectionTitle: e.target.value })
+                }
+                placeholder="Universo & Bastidores de Agonizante Victor"
+                className="w-full h-10 px-3.5 rounded-[10px] bg-[#050507] border border-[#262832] text-sm text-[#F2EFE9]"
+              />
+            </div>
+
+            {/* Up to 3 Launch Banners */}
+            <div className="space-y-3 pt-2 border-t border-[#181922]">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#D4404A]">
+                  Banners Visuais do Lançamento ({siteSettings.launchBanners.length}/3)
+                </p>
+                {siteSettings.launchBanners.length < 3 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSiteSettings((prev) => ({
+                        ...prev,
+                        launchBanners: [
+                          ...prev.launchBanners,
+                          { title: '', caption: '', imageUrl: '' },
+                        ].slice(0, 3),
+                      }))
+                    }
+                    className="btn-obsidian px-3 py-1.5 text-xs text-[#F2EFE9] cursor-pointer"
+                  >
+                    + Banner
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                {siteSettings.launchBanners.map((banner, idx) => (
+                  <div
+                    key={idx}
+                    className="p-4 rounded-xl bg-[#050507] border border-[#1E2029] space-y-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium text-[#D6D3CD]">
+                        Banner #{idx + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSiteSettings((prev) => ({
+                            ...prev,
+                            launchBanners: prev.launchBanners.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        className="text-xs text-[#F87171] hover:underline cursor-pointer"
+                      >
+                        Remover
+                      </button>
+                    </div>
+
+                    <CoverCropUploader
+                      label="Imagem do Banner"
+                      value={banner.imageUrl}
+                      onChange={(url) => updateLaunchBanner(idx, { imageUrl: url })}
+                      folder="settings"
+                      aspectRatio={16 / 9}
+                      aspectLabel="16:9"
+                      cloudActive={isCloudConnected}
+                    />
+
+                    <div>
+                      <label className="block text-[11px] text-[#B5B2AA] mb-1">Título</label>
+                      <input
+                        type="text"
+                        maxLength={120}
+                        value={banner.title}
+                        onChange={(e) => updateLaunchBanner(idx, { title: e.target.value })}
+                        placeholder="Ex: A Cidade Submersa"
+                        className="w-full h-9 px-3 rounded-[8px] bg-[#0B0C10] border border-[#262832] text-xs text-[#F2EFE9]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] text-[#B5B2AA] mb-1">Legenda curta</label>
+                      <textarea
+                        rows={2}
+                        maxLength={320}
+                        value={banner.caption}
+                        onChange={(e) => updateLaunchBanner(idx, { caption: e.target.value })}
+                        placeholder="Descrição atmosférica da cena ou conceito..."
+                        className="w-full p-2.5 rounded-[8px] bg-[#0B0C10] border border-[#262832] text-xs text-[#F2EFE9]"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-2 border-t border-[#181922]">
+              <div>
+                <label className="block text-xs text-[#D6D3CD] mb-1.5">
+                  O Mundo Criado &amp; Atmosfera
+                </label>
+                <textarea
+                  rows={6}
+                  maxLength={5000}
+                  value={siteSettings.launchWorldText}
+                  onChange={(e) =>
+                    setSiteSettings({ ...siteSettings, launchWorldText: e.target.value })
+                  }
+                  placeholder="Descreva os cenários, época e regras do mundo..."
+                  className="w-full p-3 rounded-[10px] bg-[#050507] border border-[#262832] text-xs text-[#F2EFE9]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-[#D6D3CD] mb-1.5">
+                  Personagens Centrais
+                </label>
+                <textarea
+                  rows={6}
+                  maxLength={5000}
+                  value={siteSettings.launchCharactersText}
+                  onChange={(e) =>
+                    setSiteSettings({ ...siteSettings, launchCharactersText: e.target.value })
+                  }
+                  placeholder="Apresente os personagens sem spoilers..."
+                  className="w-full p-3 rounded-[10px] bg-[#050507] border border-[#262832] text-xs text-[#F2EFE9]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-[#D6D3CD] mb-1.5">
+                  Temas &amp; Curiosidades
+                </label>
+                <textarea
+                  rows={6}
+                  maxLength={5000}
+                  value={siteSettings.launchCuriositiesText}
+                  onChange={(e) =>
+                    setSiteSettings({ ...siteSettings, launchCuriositiesText: e.target.value })
+                  }
+                  placeholder="Inspirações, pesquisa e curiosidades dos bastidores..."
+                  className="w-full p-3 rounded-[10px] bg-[#050507] border border-[#262832] text-xs text-[#F2EFE9]"
+                />
+              </div>
+            </div>
+          </form>
         )}
 
         {/* TAB 2: BLOG POSTS CRUD */}
@@ -1489,9 +1718,117 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
           </div>
         )}
 
-        {/* TAB 3: NEWSLETTER + PER-WORK LAUNCH WAITLIST */}
+        {/* TAB 3: NEWSLETTER EMAIL COMPOSER + SUBSCRIBERS + WAITLIST */}
         {!loadingData && activeTab === 'newsletter' && (
           <div className="space-y-8">
+            <form
+              onSubmit={handleSaveSettings}
+              className="rounded-xl border border-[#1E2029] bg-[#0B0C10] p-6 space-y-5"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-[#1A1B22]">
+                <div>
+                  <h2 className="font-display text-2xl text-[#F2EFE9]">
+                    Mensagem de Boas-vindas &amp; Envio Automático por E-mail
+                  </h2>
+                  <p className="text-xs text-[#B5B2AA]">
+                    Edite o assunto e o texto enviados para a caixa de entrada do leitor junto com o link do PDF gratuito.
+                  </p>
+                </div>
+                <button
+                  type="submit"
+                  disabled={savingSettings}
+                  className="btn-crimson px-5 py-2.5 text-xs font-medium text-[#F2EFE9] cursor-pointer inline-flex items-center gap-2 shrink-0"
+                >
+                  {savingSettings && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Salvar mensagem e PDF</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs text-[#D6D3CD] mb-1">
+                    Assunto do E-mail Enviado *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={180}
+                    value={siteSettings.newsletterEmailSubject}
+                    onChange={(e) =>
+                      setSiteSettings({ ...siteSettings, newsletterEmailSubject: e.target.value })
+                    }
+                    placeholder="Bem-vindo à lista de Italo Belmonte — Seu PDF gratuito"
+                    className="w-full h-10 px-3.5 rounded-[10px] bg-[#050507] border border-[#262832] text-sm text-[#F2EFE9]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-[#D6D3CD] mb-1">
+                    Título do PDF Gratuito
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={140}
+                    value={siteSettings.newsletterPdfTitle}
+                    onChange={(e) =>
+                      setSiteSettings({ ...siteSettings, newsletterPdfTitle: e.target.value })
+                    }
+                    className="w-full h-10 px-3.5 rounded-[10px] bg-[#050507] border border-[#262832] text-sm text-[#F2EFE9]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs text-[#D6D3CD] mb-1">
+                  Texto do E-mail (agradecimento + apresentação do PDF)
+                </label>
+                <textarea
+                  rows={5}
+                  maxLength={5000}
+                  value={siteSettings.newsletterEmailBody}
+                  onChange={(e) =>
+                    setSiteSettings({ ...siteSettings, newsletterEmailBody: e.target.value })
+                  }
+                  placeholder="Obrigado por se inscrever! Abaixo você encontra o botão para baixar gratuitamente seu PDF exclusivo..."
+                  className="w-full p-3.5 rounded-[10px] bg-[#050507] border border-[#262832] text-sm text-[#F2EFE9]"
+                />
+                <p className="mt-1.5 text-[11px] text-[#9A978F]">
+                  O botão de download do PDF, o link de confirmação (Double Opt-In) e o descadastro são incluídos automaticamente no corpo do e-mail. Para disparo real na Vercel, adicione a variável{' '}
+                  <code className="text-[#D6D3CD]">RESEND_API_KEY</code> nas Environment Variables do projeto.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-3">
+                  <label className="text-xs text-[#D6D3CD]">
+                    Link do PDF de Contos Gratuitos (vazio = gera PDF automático do site)
+                  </label>
+                  <label className="btn-obsidian inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#F2EFE9] cursor-pointer">
+                    {pdfUploading ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="w-3.5 h-3.5 text-[#D4404A]" />
+                    )}
+                    <span>Subir PDF para Storage</span>
+                    <input
+                      type="file"
+                      accept="application/pdf"
+                      onChange={(e) => void handlePdfUpload(e)}
+                      className="sr-only"
+                    />
+                  </label>
+                </div>
+                <input
+                  type="text"
+                  value={siteSettings.newsletterPdfUrl}
+                  onChange={(e) =>
+                    setSiteSettings({ ...siteSettings, newsletterPdfUrl: e.target.value })
+                  }
+                  placeholder="https://... (opcional)"
+                  className="w-full h-10 px-3.5 rounded-[10px] bg-[#050507] border border-[#262832] text-xs text-[#F2EFE9]"
+                />
+              </div>
+            </form>
+
             <div className="rounded-xl border border-[#1E2029] bg-[#0B0C10] p-6 space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
@@ -1760,6 +2097,43 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
                 aspectLabel="1:1"
                 cloudActive={isCloudConnected}
               />
+
+              {/* Carrossel de Texto do Hero */}
+              <div className="pt-4 border-t border-[#181922] grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs text-[#D6D3CD] mb-1">
+                    Modo do Carrossel de Texto (Hero)
+                  </label>
+                  <select
+                    value={siteSettings.heroTickerMode}
+                    onChange={(e) =>
+                      setSiteSettings({
+                        ...siteSettings,
+                        heroTickerMode: e.target.value === 'custom' ? 'custom' : 'genres',
+                      })
+                    }
+                    className="w-full h-10 px-3 rounded-[10px] bg-[#050507] border border-[#262832] text-sm text-[#F2EFE9]"
+                  >
+                    <option value="genres">Puxar gêneros das obras automaticamente</option>
+                    <option value="custom">Texto personalizado</option>
+                  </select>
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-xs text-[#D6D3CD] mb-1">
+                    Itens personalizados do carrossel (separados por · ou | )
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={400}
+                    value={siteSettings.heroTickerText}
+                    onChange={(e) =>
+                      setSiteSettings({ ...siteSettings, heroTickerText: e.target.value })
+                    }
+                    placeholder="Terror Psicológico · Suspense · Drama Sombrio"
+                    className="w-full h-10 px-3.5 rounded-[10px] bg-[#050507] border border-[#262832] text-sm text-[#F2EFE9]"
+                  />
+                </div>
+              </div>
             </div>
 
             {/* Section 2: Abertura (Intro) */}
@@ -1878,6 +2252,55 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
                   value={siteSettings.newsletterBannerUrl}
                   onChange={(url) =>
                     setSiteSettings((prev) => ({ ...prev, newsletterBannerUrl: url }))
+                  }
+                  folder="settings"
+                  aspectRatio={16 / 9}
+                  aspectLabel="16:9"
+                  cloudActive={isCloudConnected}
+                />
+              </div>
+
+              {/* Epígrafe & Banner Pré-Newsletter */}
+              <div className="pt-4 border-t border-[#181922] space-y-4">
+                <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#D4404A]">
+                  <Quote className="w-3.5 h-3.5" />
+                  <span>Citação / Banner antes da Newsletter</span>
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="md:col-span-2">
+                    <label className="block text-xs text-[#D6D3CD] mb-1">Frase / Epígrafe de Obra</label>
+                    <textarea
+                      rows={2}
+                      maxLength={400}
+                      value={siteSettings.preNewsletterQuote}
+                      onChange={(e) =>
+                        setSiteSettings({ ...siteSettings, preNewsletterQuote: e.target.value })
+                      }
+                      className="w-full p-3 rounded-[10px] bg-[#050507] border border-[#262832] text-sm text-[#F2EFE9]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-[#D6D3CD] mb-1">Crédito / Obra</label>
+                    <input
+                      type="text"
+                      maxLength={140}
+                      value={siteSettings.preNewsletterQuoteAuthor}
+                      onChange={(e) =>
+                        setSiteSettings({
+                          ...siteSettings,
+                          preNewsletterQuoteAuthor: e.target.value,
+                        })
+                      }
+                      placeholder="Agonizante Victor — Italo Belmonte"
+                      className="w-full h-10 px-3.5 rounded-[10px] bg-[#050507] border border-[#262832] text-sm text-[#F2EFE9]"
+                    />
+                  </div>
+                </div>
+                <CoverCropUploader
+                  label="Banner de Fundo da Citação Pré-Newsletter"
+                  value={siteSettings.preNewsletterBannerUrl}
+                  onChange={(url) =>
+                    setSiteSettings((prev) => ({ ...prev, preNewsletterBannerUrl: url }))
                   }
                   folder="settings"
                   aspectRatio={16 / 9}

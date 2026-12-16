@@ -93,6 +93,13 @@ export interface MediaAsset {
 
 export type HeaderAlignment = 'center' | 'left' | 'split';
 export type IntroMode = 'animation' | 'photo' | 'minimal';
+export type HeroTickerMode = 'genres' | 'custom';
+
+export interface LaunchBannerItem {
+  imageUrl: string;
+  title: string;
+  caption: string;
+}
 
 export interface SiteSettings {
   brandName: string;
@@ -108,10 +115,22 @@ export interface SiteSettings {
   authorBio: string;
   backgroundImageUrl: string;
   scrollMotionEnabled: boolean;
+  heroTickerMode: HeroTickerMode;
+  heroTickerText: string;
   newsletterName: string;
   newsletterDescription: string;
   newsletterPdfUrl: string;
   newsletterPdfTitle: string;
+  newsletterEmailSubject: string;
+  newsletterEmailBody: string;
+  preNewsletterQuote: string;
+  preNewsletterQuoteAuthor: string;
+  preNewsletterBannerUrl: string;
+  launchSectionTitle: string;
+  launchWorldText: string;
+  launchCharactersText: string;
+  launchCuriositiesText: string;
+  launchBanners: LaunchBannerItem[];
   noindex: boolean;
   instagramUrl: string;
   threadsUrl: string;
@@ -121,4 +140,10 @@ export interface SiteSettings {
   updatedAt?: unknown;
 }
 
-export type AdminTab = 'works' | 'posts' | 'newsletter' | 'settings' | 'storage';
+export type AdminTab =
+  | 'works'
+  | 'launch'
+  | 'posts'
+  | 'newsletter'
+  | 'settings'
+  | 'storage';
