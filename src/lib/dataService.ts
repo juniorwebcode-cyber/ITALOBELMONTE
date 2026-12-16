@@ -26,6 +26,8 @@ import {
   MediaAsset,
   NewsletterSubscriber,
   SiteSettings,
+  TrafficEvent,
+  TrafficEventInput,
   UnsubscribeRequest,
   Work,
   WorkFormatLink,
@@ -704,6 +706,97 @@ export async function importShowcaseCatalogToFirestore(
   return { worksCreated, postsCreated };
 }
 
+export async function createTrafficEvent(input: TrafficEventInput): Promise<void> {
+  const eventId = generateSafeToken('tr');
+  const sanitizeStr = (val: string, max: number) => val.trim().slice(0, max);
+  const cleanDevice =
+    input.deviceType === 'mobile' || input.deviceType === 'tablet'
+      ? input.deviceType
+      : 'desktop';
+  const cleanHour = Math.max(0, Math.min(23, Math.floor(Number(input.hour) || 0)));
+  const dateKey = /^20\d{2}-\d{2}-\d{2}$/.test(input.dateKey)
+    ? input.dateKey
+    : new Date().toISOString().slice(0, 10);
+
+  const safeSessionId = /^[a-zA-Z0-9_-]{8,64}$/.test(input.sessionId)
+    ? input.sessionId
+    : generateSafeToken('sess');
+  const safeVisitorId = /^[a-zA-Z0-9_-]{8,64}$/.test(input.visitorId)
+    ? input.visitorId
+    : generateSafeToken('vis');
+
+  await setDoc(doc(db, 'trafficEvents', eventId), {
+    sessionId: safeSessionId,
+    visitorId: safeVisitorId,
+    eventType: input.eventType,
+    path: sanitizeStr(input.path || '/', 200) || '/',
+    pageTitle: sanitizeStr(input.pageTitle || '', 160),
+    referrer: sanitizeStr(input.referrer || 'Direto', 200),
+    utmSource: sanitizeStr(input.utmSource || '', 100),
+    deviceType: cleanDevice,
+    browser: sanitizeStr(input.browser || 'Outro', 40) || 'Outro',
+    os: sanitizeStr(input.os || 'Outro', 40) || 'Outro',
+    locale: sanitizeStr(input.locale || 'pt-BR', 24) || 'pt-BR',
+    screenSize: sanitizeStr(input.screenSize || '0x0', 24) || '0x0',
+    workSlug: sanitizeStr(input.workSlug || '', 160),
+    dateKey,
+    hour: cleanHour,
+    createdAt: serverTimestamp(),
+  });
+}
+
+export async function fetchTrafficEvents(maxCount = 500): Promise<TrafficEvent[]> {
+  try {
+    const q = query(
+      collection(db, 'trafficEvents'),
+      orderBy('createdAt', 'desc'),
+      limit(maxCount)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as Omit<TrafficEvent, 'id'>),
+    }));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'trafficEvents');
+  }
+}
+
+export function subscribeTrafficEvents(
+  onData: (events: TrafficEvent[]) => void,
+  onError?: (error: unknown) => void,
+  maxCount = 500
+): () => void {
+  const q = query(
+    collection(db, 'trafficEvents'),
+    orderBy('createdAt', 'desc'),
+    limit(maxCount)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as Omit<TrafficEvent, 'id'>),
+      }));
+      onData(list);
+    },
+    (error) => {
+      onError?.(error);
+    }
+  );
+}
+
+export async function clearTrafficEvents(ids: string[]): Promise<void> {
+  try {
+    await Promise.all(
+      ids.map((id) => deleteDoc(doc(db, 'trafficEvents', id)).catch(() => undefined))
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, 'trafficEvents');
+  }
+}
+
 export function formatFirestoreDate(value: unknown): string {
   if (!value) return '—';
   if (value instanceof Timestamp) {
@@ -714,7 +807,7 @@ export function formatFirestoreDate(value: unknown): string {
     });
   }
   if (typeof value === 'string') {
-    const parsed = new Date(`${value}T12:00:00`);
+    const parsed = value.includes('T') ? new Date(value) : new Date(`${value}T12:00:00`);
     if (!Number.isNaN(parsed.getTime())) {
       return parsed.toLocaleDateString('pt-BR', {
         day: '2-digit',
@@ -725,6 +818,27 @@ export function formatFirestoreDate(value: unknown): string {
     return value;
   }
   return '—';
+}
+
+export function parseEventDate(value: unknown, fallbackDateKey?: string): Date | null {
+  if (value instanceof Timestamp) return value.toDate();
+  if (
+    value &&
+    typeof value === 'object' &&
+    'toDate' in value &&
+    typeof (value as { toDate: () => Date }).toDate === 'function'
+  ) {
+    return (value as { toDate: () => Date }).toDate();
+  }
+  if (typeof value === 'string') {
+    const parsed = new Date(value);
+    if (!Number.isNaN(parsed.getTime())) return parsed;
+  }
+  if (fallbackDateKey && /^20\d{2}-\d{2}-\d{2}$/.test(fallbackDateKey)) {
+    const parsed = new Date(`${fallbackDateKey}T12:00:00`);
+    if (!Number.isNaN(parsed.getTime())) return parsed;
+  }
+  return null;
 }
 
 export function formatReadingTime(value: string): string {

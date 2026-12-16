@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { INSTAGRAM_URL, THREADS_URL } from '../data/showcaseDefaults';
+import { trackSiteEvent } from '../lib/analytics';
 import { SiteSettings } from '../types';
 import { InstagramOfficialIcon, ThreadsOfficialIcon } from './SocialIcons';
 
@@ -93,6 +94,7 @@ export function Header({
             href={igUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackSiteEvent('social_click', { workSlug: 'instagram' })}
             aria-label="Instagram oficial"
             title="Instagram"
             className="btn-obsidian w-9 h-9 flex items-center justify-center text-[#D6D3CD] hover:text-[#F2EFE9]"
@@ -105,6 +107,7 @@ export function Header({
             href={thUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackSiteEvent('social_click', { workSlug: 'threads' })}
             aria-label="Threads oficial"
             title="Threads"
             className="btn-obsidian w-9 h-9 flex items-center justify-center text-[#D6D3CD] hover:text-[#F2EFE9]"
@@ -235,6 +238,7 @@ export function Header({
                   href={igUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackSiteEvent('social_click', { workSlug: 'instagram' })}
                   className="btn-obsidian flex-1 py-2.5 px-3 inline-flex items-center justify-center gap-2 text-xs text-[#E5E2DC]"
                 >
                   <InstagramOfficialIcon className="w-4 h-4" />
@@ -246,6 +250,7 @@ export function Header({
                   href={thUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackSiteEvent('social_click', { workSlug: 'threads' })}
                   className="btn-obsidian flex-1 py-2.5 px-3 inline-flex items-center justify-center gap-2 text-xs text-[#E5E2DC]"
                 >
                   <ThreadsOfficialIcon className="w-4 h-4" />

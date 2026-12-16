@@ -23,6 +23,7 @@ import { WorkDetailPage } from './components/WorkDetailPage';
 import { WorksSection } from './components/WorksSection';
 import { WorkWaitlistModal } from './components/WorkWaitlistModal';
 import { DEFAULT_SITE_SETTINGS, SHOWCASE_WORKS } from './data/showcaseDefaults';
+import { trackPageView } from './lib/analytics';
 import {
   fetchPublishedPosts,
   fetchSiteSettings,
@@ -399,6 +400,17 @@ function MainExperience() {
       setMetaContent('meta[name="twitter:image"]', heroCoverAbs);
     }
   }, [route, activeWorkPage, settings, featuredWork]);
+
+  useEffect(() => {
+    if (!contentReady || route.type === 'admin') return;
+    const workSlug =
+      route.type === 'work'
+        ? activeWorkPage?.slug || route.slug
+        : route.type === 'launch'
+        ? featuredWork.slug
+        : '';
+    trackPageView(currentPath, document.title, workSlug);
+  }, [contentReady, route.type, currentPath, activeWorkPage?.slug, featuredWork.slug]);
 
   const isAdminSessionActive = Boolean(user) || localAdminActive;
 

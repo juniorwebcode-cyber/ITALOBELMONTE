@@ -1,5 +1,6 @@
 import { ArrowUp } from 'lucide-react';
 import { INSTAGRAM_URL, THREADS_URL } from '../data/showcaseDefaults';
+import { trackSiteEvent } from '../lib/analytics';
 import { SiteSettings } from '../types';
 import { LegalDocType } from './LegalModals';
 import { InstagramOfficialIcon, ThreadsOfficialIcon } from './SocialIcons';
@@ -99,6 +100,7 @@ export function Footer({
                 href={igUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackSiteEvent('social_click', { workSlug: 'instagram' })}
                 className="btn-obsidian inline-flex items-center gap-2 px-3.5 py-2 text-xs text-[#E5E2DC] hover:text-[#F2EFE9]"
               >
                 <InstagramOfficialIcon className="w-4 h-4" />
@@ -110,6 +112,7 @@ export function Footer({
                 href={thUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackSiteEvent('social_click', { workSlug: 'threads' })}
                 className="btn-obsidian inline-flex items-center gap-2 px-3.5 py-2 text-xs text-[#E5E2DC] hover:text-[#F2EFE9]"
               >
                 <ThreadsOfficialIcon className="w-4 h-4" />

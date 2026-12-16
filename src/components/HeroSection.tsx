@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react';
 import { ArrowRight, BellRing, BookOpen, ShoppingBag } from 'lucide-react';
 import { motion, useScroll, useTransform } from 'motion/react';
 import { HERO_IMAGE_PATH } from '../data/showcaseDefaults';
+import { trackSiteEvent } from '../lib/analytics';
 import { SiteSettings, Work } from '../types';
 import { ResilientImage } from './ResilientImage';
 
@@ -77,6 +78,8 @@ export function HeroSection({
       onOpenWorkPage(featuredWork);
       return;
     }
+
+    trackSiteEvent('purchase_click', { workSlug: featuredWork.slug });
 
     if (featuredWork.externalLink.startsWith('#')) {
       document.querySelector(featuredWork.externalLink)?.scrollIntoView({ behavior: 'smooth' });

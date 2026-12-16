@@ -9,6 +9,7 @@ import {
 } from 'firebase/auth';
 import {
   AlertCircle,
+  BarChart3,
   BookOpen,
   Check,
   Compass,
@@ -32,6 +33,7 @@ import {
 } from 'lucide-react';
 import { DEFAULT_SITE_SETTINGS } from '../data/showcaseDefaults';
 import {
+  clearTrafficEvents,
   createPost,
   createWork,
   deleteMediaAssetRecord,
@@ -43,17 +45,20 @@ import {
   fetchMediaAssets,
   fetchNewsletterSubscribers,
   fetchSiteSettings,
+  fetchTrafficEvents,
   fetchWorks,
   fetchWorkWaitlist,
   formatFirestoreDate,
   importShowcaseCatalogToFirestore,
   saveSiteSettings,
   slugify,
+  subscribeTrafficEvents,
   updatePost,
   updateWork,
 } from '../lib/dataService';
 import { auth, firebaseProjectId } from '../lib/firebase';
 import {
+  clearLocalTrafficEvents,
   createLocalPost,
   createLocalWork,
   deleteLocalPost,
@@ -61,6 +66,7 @@ import {
   getLocalNewsletterSubscribers,
   getLocalPosts,
   getLocalSiteSettings,
+  getLocalTrafficEvents,
   getLocalWorks,
   getLocalWorkWaitlist,
   saveLocalPosts,
@@ -78,11 +84,13 @@ import {
   MediaAsset,
   NewsletterSubscriber,
   SiteSettings,
+  TrafficEvent,
   Work,
   WorkFormatLink,
   WorkInput,
   WorkWaitlistEntry,
 } from '../types';
+import { AdminTrafficDashboard } from './AdminTrafficDashboard';
 import { CoverCropUploader } from './CoverCropUploader';
 import { ResilientImage } from './ResilientImage';
 
@@ -133,7 +141,7 @@ function formatBytes(bytes: number): string {
 }
 
 export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
-  const [activeTab, setActiveTab] = useState<AdminTab>('works');
+  const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
   const [adminMenuOpen, setAdminMenuOpen] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
 
@@ -142,6 +150,8 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
   const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([]);
   const [waitlist, setWaitlist] = useState<WorkWaitlistEntry[]>([]);
   const [assets, setAssets] = useState<MediaAsset[]>([]);
+  const [trafficEvents, setTrafficEvents] = useState<TrafficEvent[]>([]);
+  const [refreshingTraffic, setRefreshingTraffic] = useState(false);
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
 
   const [statusBanner, setStatusBanner] = useState<{
@@ -201,18 +211,20 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
         setPosts(getLocalPosts());
         setSubscribers(getLocalNewsletterSubscribers());
         setWaitlist(getLocalWorkWaitlist());
+        setTrafficEvents(getLocalTrafficEvents());
         setSiteSettings(getLocalSiteSettings());
         setAssets([]);
         return;
       }
 
-      let [wList, pList, nList, wlList, mList, loadedSettings] = await Promise.all([
+      let [wList, pList, nList, wlList, mList, loadedSettings, trList] = await Promise.all([
         fetchWorks(),
         fetchAllPostsAdmin(),
         fetchNewsletterSubscribers(),
         fetchWorkWaitlist(),
         fetchMediaAssets(),
         fetchSiteSettings().catch(() => null),
+        fetchTrafficEvents(500).catch(() => [] as TrafficEvent[]),
       ]);
 
       // First-time cloud initialization: automatically sync current/showcase catalog once to Firestore
@@ -237,6 +249,7 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
       setSubscribers(nList);
       setWaitlist(wlList);
       setAssets(mList);
+      setTrafficEvents(trList);
       setSiteSettings(loadedSettings || getLocalSiteSettings());
 
       if (loadedSettings) saveLocalSiteSettings(loadedSettings);
@@ -258,6 +271,41 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
   useEffect(() => {
     void loadAdminData();
   }, [loadAdminData]);
+
+  useEffect(() => {
+    if (!user) return;
+    const unsubscribe = subscribeTrafficEvents(
+      (events) => setTrafficEvents(events),
+      () => undefined,
+      500
+    );
+    return unsubscribe;
+  }, [user]);
+
+  const handleRefreshTraffic = async () => {
+    setRefreshingTraffic(true);
+    try {
+      if (!user) {
+        setTrafficEvents(getLocalTrafficEvents());
+      } else {
+        const list = await fetchTrafficEvents(500);
+        setTrafficEvents(list);
+      }
+    } catch {
+      notify('error', 'Não foi possível atualizar os dados de tráfego agora.');
+    } finally {
+      setRefreshingTraffic(false);
+    }
+  };
+
+  const handleClearTrafficLogs = async () => {
+    clearLocalTrafficEvents();
+    if (user && trafficEvents.length > 0) {
+      await clearTrafficEvents(trafficEvents.map((ev) => ev.id));
+    }
+    setTrafficEvents([]);
+    notify('success', 'Registros de tráfego limpos com sucesso.');
+  };
 
   const notify = (type: 'success' | 'error', message: string) => {
     setStatusBanner({ type, message });
@@ -801,6 +849,7 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
         {/* Hamburger Navigation Menu */}
         {(() => {
           const adminNavItems = [
+            { id: 'dashboard' as const, label: 'Dashboard & Tráfego Completo', icon: BarChart3 },
             { id: 'works' as const, label: `Obras, Ficha & Prévia (${works.length})`, icon: BookOpen },
             { id: 'launch' as const, label: 'Lançamento & Conteúdo Extra', icon: Compass },
             { id: 'posts' as const, label: `Diário / Blog (${posts.length})`, icon: FileText },
@@ -875,6 +924,21 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
             <span>Carregando dados...</span>
           </div>
         ) : null}
+
+        {/* TAB 0: DASHBOARD DE TRÁFEGO COMPLETO */}
+        {!loadingData && activeTab === 'dashboard' && (
+          <AdminTrafficDashboard
+            events={trafficEvents}
+            works={works}
+            posts={posts}
+            subscribers={subscribers}
+            waitlist={waitlist}
+            isCloudConnected={isCloudConnected}
+            refreshing={refreshingTraffic}
+            onRefresh={() => void handleRefreshTraffic()}
+            onClearLogs={handleClearTrafficLogs}
+          />
+        )}
 
         {/* TAB 1: WORKS & BOOK FACT SHEET CRUD */}
         {!loadingData && activeTab === 'works' && (

@@ -140,7 +140,41 @@ export interface SiteSettings {
   updatedAt?: unknown;
 }
 
+export type TrafficEventType =
+  | 'pageview'
+  | 'work_click'
+  | 'sample_read'
+  | 'purchase_click'
+  | 'newsletter_signup'
+  | 'waitlist_signup'
+  | 'social_click';
+
+export type DeviceType = 'mobile' | 'tablet' | 'desktop';
+
+export interface TrafficEvent {
+  id: string;
+  sessionId: string;
+  visitorId: string;
+  eventType: TrafficEventType;
+  path: string;
+  pageTitle: string;
+  referrer: string;
+  utmSource: string;
+  deviceType: DeviceType;
+  browser: string;
+  os: string;
+  locale: string;
+  screenSize: string;
+  workSlug: string;
+  dateKey: string;
+  hour: number;
+  createdAt?: unknown;
+}
+
+export type TrafficEventInput = Omit<TrafficEvent, 'id' | 'createdAt'>;
+
 export type AdminTab =
+  | 'dashboard'
   | 'works'
   | 'launch'
   | 'posts'

@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { trackSiteEvent } from '../lib/analytics';
 import { Work, WorkStatus, WorkType } from '../types';
 import { ResilientImage } from './ResilientImage';
 
@@ -120,6 +121,8 @@ export function WorksSection({
       onOpenWorkPage(work);
       return;
     }
+
+    trackSiteEvent('purchase_click', { workSlug: work.slug });
 
     if (firstBuyUrl.startsWith('#')) {
       onSelectWork(null);
@@ -519,7 +522,10 @@ export function WorksSection({
               >
                 <button
                   type="button"
-                  onClick={() => onSelectWork(work)}
+                  onClick={() => {
+                    trackSiteEvent('work_click', { workSlug: work.slug });
+                    onSelectWork(work);
+                  }}
                   className="relative aspect-[3/4] w-full rounded-lg overflow-hidden bg-[#060709] cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9E1B24]"
                 >
                   <ResilientImage
@@ -699,7 +705,10 @@ export function WorksSection({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setModalTab('excerpt')}
+                        onClick={() => {
+                          setModalTab('excerpt');
+                          trackSiteEvent('sample_read', { workSlug: selectedWork.slug });
+                        }}
                         className={`px-4 py-1.5 rounded-[8px] text-xs font-medium transition-colors cursor-pointer ${
                           modalTab === 'excerpt'
                             ? 'bg-[#9E1B24] text-[#F2EFE9]'

@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { AlertCircle, BellRing, CheckCircle2, Loader2, Mail, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { trackSiteEvent } from '../lib/analytics';
 import { isValidEmail, registerWorkWaitlist } from '../lib/dataService';
 import { addLocalWorkWaitlist } from '../lib/localFallbackStore';
 import { Work } from '../types';
@@ -66,6 +67,7 @@ export function WorkWaitlistModal({
         // Persist in local waitlist mirror if Firebase rules/network fail
       });
       addLocalWorkWaitlist(work, clean);
+      trackSiteEvent('waitlist_signup', { workSlug: work.slug });
       setStatus('success');
       setFeedback(
         `Aviso ativado para "${work.title}". Você será notificado assim que abrir a pré-venda.`

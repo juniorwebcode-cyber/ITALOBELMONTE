@@ -15,6 +15,7 @@ import {
   ShoppingBag,
   Users,
 } from 'lucide-react';
+import { trackSiteEvent } from '../lib/analytics';
 import { SiteSettings, Work } from '../types';
 import { ResilientImage } from './ResilientImage';
 
@@ -84,6 +85,9 @@ export function WorkDetailPage({
 
     const link =
       work.externalLink || work.formats?.find((f) => f.url?.trim())?.url || '';
+    if (link) {
+      trackSiteEvent('purchase_click', { workSlug: work.slug });
+    }
     if (link.startsWith('#')) {
       onBack();
       window.setTimeout(() => {
@@ -281,7 +285,10 @@ export function WorkDetailPage({
 
                 <button
                   type="button"
-                  onClick={() => scrollToTopic('#previa-leitura')}
+                  onClick={() => {
+                    trackSiteEvent('sample_read', { workSlug: work.slug });
+                    scrollToTopic('#previa-leitura');
+                  }}
                   className="btn-obsidian inline-flex items-center gap-2 px-5 py-3.5 text-xs sm:text-sm font-medium text-[#F2EFE9] cursor-pointer"
                 >
                   <BookOpen className="w-4 h-4 text-[#D4404A]" />
@@ -386,6 +393,7 @@ export function WorkDetailPage({
                           href={fmt.url}
                           target="_blank"
                           rel="noopener noreferrer"
+                          onClick={() => trackSiteEvent('purchase_click', { workSlug: work.slug })}
                           className="btn-crimson inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#F2EFE9] shrink-0"
                         >
                           <span>{work.status === 'pre_venda' ? 'Reservar' : 'Comprar'}</span>

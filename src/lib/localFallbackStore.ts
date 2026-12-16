@@ -8,6 +8,8 @@ import {
   BlogPostInput,
   NewsletterSubscriber,
   SiteSettings,
+  TrafficEvent,
+  TrafficEventInput,
   Work,
   WorkInput,
   WorkWaitlistEntry,
@@ -19,6 +21,7 @@ const POSTS_KEY = 'italo_belmonte_posts_v2';
 const SETTINGS_KEY = 'italo_belmonte_settings_v2';
 const NEWSLETTER_KEY = 'italo_belmonte_newsletter_v2';
 const WAITLIST_KEY = 'italo_belmonte_waitlist_v2';
+const TRAFFIC_KEY = 'italo_belmonte_traffic_v1';
 const SESSION_KEY = 'italo_belmonte_local_admin_v1';
 const INTRO_SEEN_KEY = 'italo_belmonte_intro_seen_v1';
 
@@ -287,6 +290,40 @@ export function addLocalWorkWaitlist(
   };
   try {
     window.localStorage.setItem(WAITLIST_KEY, JSON.stringify([next, ...list]));
+  } catch {
+    // Ignore
+  }
+}
+
+export function getLocalTrafficEvents(): TrafficEvent[] {
+  try {
+    const raw = window.localStorage.getItem(TRAFFIC_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as TrafficEvent[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function addLocalTrafficEvent(input: TrafficEventInput): void {
+  try {
+    const list = getLocalTrafficEvents();
+    const next: TrafficEvent = {
+      ...input,
+      id: generateSafeToken('ev'),
+      createdAt: new Date().toISOString(),
+    };
+    const capped = [next, ...list].slice(0, 500);
+    window.localStorage.setItem(TRAFFIC_KEY, JSON.stringify(capped));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function clearLocalTrafficEvents(): void {
+  try {
+    window.localStorage.removeItem(TRAFFIC_KEY);
   } catch {
     // Ignore
   }

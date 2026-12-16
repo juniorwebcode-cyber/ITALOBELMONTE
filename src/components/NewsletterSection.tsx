@@ -9,6 +9,7 @@ import {
   Mail,
   ShieldCheck,
 } from 'lucide-react';
+import { trackSiteEvent } from '../lib/analytics';
 import {
   confirmNewsletterOptIn,
   isValidEmail,
@@ -140,6 +141,7 @@ export function NewsletterSection({
         // Keep double opt-in interactive confirmation active
       }
 
+      trackSiteEvent('newsletter_signup');
       setPendingSub({ subscriberId: result.subscriberId, email: clean });
       setStatus('pending_optin');
       setFeedback(
