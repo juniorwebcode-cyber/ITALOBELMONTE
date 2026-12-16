@@ -49,6 +49,8 @@ import {
   fetchWorks,
   fetchWorkWaitlist,
   formatFirestoreDate,
+  formatWorkPrice,
+  getPrimaryWorkPrice,
   importShowcaseCatalogToFirestore,
   saveSiteSettings,
   slugify,
@@ -61,8 +63,10 @@ import {
   clearLocalTrafficEvents,
   createLocalPost,
   createLocalWork,
+  deleteLocalMediaAsset,
   deleteLocalPost,
   deleteLocalWork,
+  getLocalMediaAssets,
   getLocalNewsletterSubscribers,
   getLocalPosts,
   getLocalSiteSettings,
@@ -109,6 +113,7 @@ const EMPTY_WORK: WorkInput = {
   coverUrl: '',
   bannerUrl: '',
   externalLink: '',
+  price: '',
   workType: 'livro',
   status: 'publicado',
   seriesName: '',
@@ -118,7 +123,7 @@ const EMPTY_WORK: WorkInput = {
   languages: ['Português (BR)'],
   genres: ['Terror Psicológico'],
   genre: 'Terror Psicológico',
-  formats: [{ format: 'E-book', retailer: 'Amazon Kindle', url: '' }],
+  formats: [{ format: 'E-book', retailer: 'Amazon Kindle', url: '', price: '' }],
   featured: false,
   order: 1,
 };
@@ -174,6 +179,7 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
   // Settings Save
   const [savingSettings, setSavingSettings] = useState(false);
   const [pdfUploading, setPdfUploading] = useState(false);
+  const [pdfUploadProgress, setPdfUploadProgress] = useState<number | null>(null);
 
   // Newsletter filter
   const [subscriberSearch, setSubscriberSearch] = useState('');
@@ -213,7 +219,7 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
         setWaitlist(getLocalWorkWaitlist());
         setTrafficEvents(getLocalTrafficEvents());
         setSiteSettings(getLocalSiteSettings());
-        setAssets([]);
+        setAssets(getLocalMediaAssets() as unknown as MediaAsset[]);
         return;
       }
 
@@ -222,7 +228,7 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
         fetchAllPostsAdmin(),
         fetchNewsletterSubscribers(),
         fetchWorkWaitlist(),
-        fetchMediaAssets(),
+        fetchMediaAssets().catch(() => [] as MediaAsset[]),
         fetchSiteSettings().catch(() => null),
         fetchTrafficEvents(500).catch(() => [] as TrafficEvent[]),
       ]);
@@ -244,11 +250,17 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
         }
       }
 
+      const localAssets = getLocalMediaAssets() as unknown as MediaAsset[];
+      const mergedAssets = [
+        ...mList,
+        ...localAssets.filter((la) => !mList.some((ma) => ma.url === la.url)),
+      ];
+
       setWorks(wList);
       setPosts(pList);
       setSubscribers(nList);
       setWaitlist(wlList);
-      setAssets(mList);
+      setAssets(mergedAssets);
       setTrafficEvents(trList);
       setSiteSettings(loadedSettings || getLocalSiteSettings());
 
@@ -448,6 +460,7 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
       coverUrl: w.coverUrl,
       bannerUrl: w.bannerUrl || '',
       externalLink: w.externalLink,
+      price: w.price || '',
       workType: w.workType || 'livro',
       status: w.status || 'publicado',
       seriesName: w.seriesName || '',
@@ -459,8 +472,8 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
       genre: w.genre,
       formats:
         w.formats && w.formats.length > 0
-          ? [...w.formats]
-          : [{ format: 'E-book', retailer: '', url: w.externalLink || '' }],
+          ? w.formats.map((f) => ({ ...f, price: f.price || '' }))
+          : [{ format: 'E-book', retailer: '', url: w.externalLink || '', price: w.price || '' }],
       featured: w.featured,
       order: w.order,
     });
@@ -610,21 +623,25 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
     e.target.value = '';
     if (!file) return;
 
-    if (!user) {
-      notify('error', 'Conecte o Firebase Nuvem para subir arquivos PDF ao Storage.');
-      return;
-    }
-
     setPdfUploading(true);
+    setPdfUploadProgress(5);
     try {
-      const res = await uploadFileToStorage(file, 'uploads');
+      const res = await uploadFileToStorage(file, 'uploads', (pct) => setPdfUploadProgress(pct));
       setSiteSettings((prev) => ({ ...prev, newsletterPdfUrl: res.url }));
       await loadAdminData();
-      notify('success', `PDF "${res.name}" enviado para entrega automática na Newsletter.`);
+      const savedNote =
+        res.originalSizeBytes && res.sizeBytes < res.originalSizeBytes
+          ? ` (comprimido de ${formatBytes(res.originalSizeBytes)} para ${formatBytes(res.sizeBytes)})`
+          : ` (${formatBytes(res.sizeBytes)})`;
+      notify(
+        'success',
+        `PDF "${res.name}" enviado para o Vercel Blob${savedNote}. Clique em Salvar para publicar no site.`
+      );
     } catch (err) {
       notify('error', err instanceof Error ? err.message : 'Erro ao enviar PDF.');
     } finally {
       setPdfUploading(false);
+      setPdfUploadProgress(null);
     }
   };
 
@@ -634,18 +651,17 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
     e.target.value = '';
     if (!file) return;
 
-    if (!user) {
-      notify('error', 'Conecte o Firebase Nuvem para enviar arquivos ao Storage.');
-      return;
-    }
-
     try {
-      setStorageUploadProgress(0);
+      setStorageUploadProgress(5);
       const res = await uploadFileToStorage(file, 'uploads', (pct) =>
         setStorageUploadProgress(pct)
       );
       await loadAdminData();
-      notify('success', `Arquivo "${res.name}" armazenado no Firebase Storage.`);
+      const savedNote =
+        res.originalSizeBytes && res.sizeBytes < res.originalSizeBytes
+          ? ` (otimizado para ${formatBytes(res.sizeBytes)})`
+          : '';
+      notify('success', `Arquivo "${res.name}" armazenado no Vercel Blob${savedNote}.`);
     } catch (error) {
       notify('error', error instanceof Error ? error.message : 'Falha ao enviar arquivo.');
     } finally {
@@ -655,8 +671,12 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
 
   const handleDeleteAsset = async (asset: MediaAsset) => {
     try {
-      await deleteFileFromStorage(asset.storagePath).catch(() => undefined);
-      await deleteMediaAssetRecord(asset.id);
+      await deleteFileFromStorage(asset.storagePath, asset.url).catch(() => undefined);
+      deleteLocalMediaAsset(asset.id);
+      deleteLocalMediaAsset(asset.url);
+      if (user) {
+        await deleteMediaAssetRecord(asset.id).catch(() => undefined);
+      }
       setAssets((prev) => prev.filter((a) => a.id !== asset.id));
       notify('success', `Arquivo "${asset.name}" removido.`);
     } catch {
@@ -1186,25 +1206,40 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
                 cloudActive={isCloudConnected}
               />
 
-              <div>
-                <label className="block text-xs text-[#D6D3CD] mb-1">
-                  Link principal de Pré-venda / Compra
-                </label>
-                <input
-                  type="text"
-                  maxLength={500}
-                  value={workForm.externalLink}
-                  onChange={(e) => setWorkForm({ ...workForm, externalLink: e.target.value })}
-                  className="w-full h-10 px-3.5 rounded-[10px] bg-[#050507] border border-[#262832] text-xs text-[#F2EFE9]"
-                  placeholder="https://amazon.com.br/..."
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs text-[#D6D3CD] mb-1">
+                    Link principal de Pré-venda / Compra
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={500}
+                    value={workForm.externalLink}
+                    onChange={(e) => setWorkForm({ ...workForm, externalLink: e.target.value })}
+                    className="w-full h-10 px-3.5 rounded-[10px] bg-[#050507] border border-[#262832] text-xs text-[#F2EFE9]"
+                    placeholder="https://amazon.com.br/..."
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-[#D6D3CD] mb-1">
+                    Preço do produto (botão comprar)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={40}
+                    value={workForm.price || ''}
+                    onChange={(e) => setWorkForm({ ...workForm, price: e.target.value })}
+                    className="w-full h-10 px-3.5 rounded-[10px] bg-[#050507] border border-[#262832] text-xs font-mono-tabular text-[#F2EFE9]"
+                    placeholder="Ex: R$ 39,90"
+                  />
+                </div>
               </div>
 
               {/* Formatos & Onde Encontrar */}
               <div className="pt-2 border-t border-[#181922] space-y-2.5">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#D4404A]">
-                    Formatos e onde encontrar
+                    Formatos, preços e onde encontrar
                   </p>
                   <button
                     type="button"
@@ -1213,7 +1248,7 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
                         ...prev,
                         formats: [
                           ...prev.formats,
-                          { format: 'Impresso', retailer: '', url: '' },
+                          { format: 'Impresso', retailer: '', url: '', price: '' },
                         ].slice(0, 8),
                       }))
                     }
@@ -1243,14 +1278,22 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
                       value={fmt.retailer}
                       onChange={(e) => updateFormatRow(idx, { retailer: e.target.value })}
                       placeholder="Loja (ex: Amazon)"
-                      className="sm:col-span-4 h-9 px-2.5 rounded bg-[#0B0C10] border border-[#262832] text-xs text-[#F2EFE9]"
+                      className="sm:col-span-3 h-9 px-2.5 rounded bg-[#0B0C10] border border-[#262832] text-xs text-[#F2EFE9]"
+                    />
+                    <input
+                      type="text"
+                      maxLength={40}
+                      value={fmt.price || ''}
+                      onChange={(e) => updateFormatRow(idx, { price: e.target.value })}
+                      placeholder="Preço (R$ 24,90)"
+                      className="sm:col-span-2 h-9 px-2.5 rounded bg-[#0B0C10] border border-[#262832] text-xs font-mono-tabular text-[#F2EFE9]"
                     />
                     <input
                       type="text"
                       value={fmt.url}
                       onChange={(e) => updateFormatRow(idx, { url: e.target.value })}
                       placeholder="Link direto https://..."
-                      className="sm:col-span-4 h-9 px-2.5 rounded bg-[#0B0C10] border border-[#262832] text-xs text-[#F2EFE9]"
+                      className="sm:col-span-3 h-9 px-2.5 rounded bg-[#0B0C10] border border-[#262832] text-xs text-[#F2EFE9]"
                     />
                     <button
                       type="button"
@@ -1380,6 +1423,14 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
                         <span>{w.workType === 'conto' ? 'Conto' : 'Livro'}</span>
                         <span>·</span>
                         <span className="text-[#F3A6AC]">{w.status}</span>
+                        {getPrimaryWorkPrice(w) && (
+                          <>
+                            <span>·</span>
+                            <span className="font-mono-tabular text-[#F2EFE9] font-medium">
+                              {formatWorkPrice(getPrimaryWorkPrice(w))}
+                            </span>
+                          </>
+                        )}
                         {w.featured && (
                           <>
                             <span>·</span>
@@ -1861,8 +1912,8 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
                 </p>
               </div>
 
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-3">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <label className="text-xs text-[#D6D3CD]">
                     Link do PDF de Contos Gratuitos (vazio = gera PDF automático do site)
                   </label>
@@ -1872,24 +1923,42 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
                     ) : (
                       <Upload className="w-3.5 h-3.5 text-[#D4404A]" />
                     )}
-                    <span>Subir PDF para Storage</span>
+                    <span>{pdfUploading ? 'Comprimindo e enviando...' : 'Subir PDF (Vercel Blob)'}</span>
                     <input
                       type="file"
-                      accept="application/pdf"
+                      accept="application/pdf,.pdf"
+                      disabled={pdfUploading}
                       onChange={(e) => void handlePdfUpload(e)}
                       className="sr-only"
                     />
                   </label>
                 </div>
+                {pdfUploadProgress !== null && (
+                  <div className="rounded-lg border border-[#1E2029] bg-[#050507] p-2.5">
+                    <div className="flex justify-between text-[11px] text-[#D6D3CD] mb-1.5">
+                      <span>Comprimindo e enviando PDF para Vercel Blob...</span>
+                      <span className="font-mono-tabular">{pdfUploadProgress}%</span>
+                    </div>
+                    <div className="h-1.5 w-full rounded bg-[#181920] overflow-hidden">
+                      <div
+                        className="h-full bg-[#9E1B24] transition-all"
+                        style={{ width: `${pdfUploadProgress}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
                 <input
                   type="text"
                   value={siteSettings.newsletterPdfUrl}
                   onChange={(e) =>
                     setSiteSettings({ ...siteSettings, newsletterPdfUrl: e.target.value })
                   }
-                  placeholder="https://... (opcional)"
+                  placeholder="https://... (opcional — preenchido automaticamente ao subir PDF)"
                   className="w-full h-10 px-3.5 rounded-[10px] bg-[#050507] border border-[#262832] text-xs text-[#F2EFE9]"
                 />
+                <p className="text-[11px] text-[#9A978F]">
+                  O PDF é comprimido automaticamente antes de subir ao Vercel Blob Storage (até 50 MB).
+                </p>
               </div>
             </form>
 
@@ -2454,8 +2523,8 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs text-[#D6D3CD]">
                     Link do PDF de Contos Gratuitos (vazio = gera PDF automático do site)
                   </label>
@@ -2465,15 +2534,30 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
                     ) : (
                       <Upload className="w-3.5 h-3.5 text-[#D4404A]" />
                     )}
-                    <span>Subir PDF para Storage</span>
+                    <span>{pdfUploading ? 'Comprimindo e enviando...' : 'Subir PDF (Vercel Blob)'}</span>
                     <input
                       type="file"
-                      accept="application/pdf"
+                      accept="application/pdf,.pdf"
+                      disabled={pdfUploading}
                       onChange={(e) => void handlePdfUpload(e)}
                       className="sr-only"
                     />
                   </label>
                 </div>
+                {pdfUploadProgress !== null && (
+                  <div className="rounded-lg border border-[#1E2029] bg-[#050507] p-2.5">
+                    <div className="flex justify-between text-[11px] text-[#D6D3CD] mb-1.5">
+                      <span>Comprimindo e enviando PDF para Vercel Blob...</span>
+                      <span className="font-mono-tabular">{pdfUploadProgress}%</span>
+                    </div>
+                    <div className="h-1.5 w-full rounded bg-[#181920] overflow-hidden">
+                      <div
+                        className="h-full bg-[#9E1B24] transition-all"
+                        style={{ width: `${pdfUploadProgress}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
                 <input
                   type="text"
                   value={siteSettings.newsletterPdfUrl}
@@ -2513,33 +2597,29 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
           </form>
         )}
 
-        {/* TAB 5: STORAGE */}
+        {/* TAB 5: STORAGE (VERCEL BLOB) */}
         {!loadingData && activeTab === 'storage' && (
           <div className="space-y-6">
             <div className="rounded-xl border border-[#1E2029] bg-[#0B0C10] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
               <div>
                 <h2 className="font-display text-2xl text-[#F2EFE9]">
-                  Biblioteca Firebase Storage
+                  Biblioteca Vercel Blob &amp; Arquivos
                 </h2>
                 <p className="mt-1 text-xs text-[#B5B2AA] max-w-xl leading-relaxed">
-                  Envie PDFs de contos, capas em alta resolução e materiais extras diretamente para o bucket do projeto.
+                  Envie PDFs de contos, capas em alta resolução e banners com compressão automática otimizada para a Vercel (até 50 MB).
                 </p>
-                <a
-                  href={`https://console.firebase.google.com/project/${firebaseProjectId}/storage`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-2 inline-flex items-center gap-1 text-xs text-[#D6D3CD] hover:text-[#F2EFE9] underline"
-                >
-                  <span>Abrir bucket no Console Firebase</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
+                <p className="mt-2 text-[11px] text-[#9A978F]">
+                  No painel da Vercel: <strong className="text-[#D6D3CD]">Storage → Create Database → Blob</strong> para manter{' '}
+                  <code className="text-[#D6D3CD]">BLOB_READ_WRITE_TOKEN</code> ativo online.
+                </p>
               </div>
 
               <label className="btn-crimson inline-flex items-center gap-2.5 px-5 py-3 text-xs font-medium text-[#F2EFE9] cursor-pointer shrink-0">
                 <Upload className="w-4 h-4" />
-                <span>Enviar arquivo</span>
+                <span>Enviar arquivo (PDF / Imagem)</span>
                 <input
                   type="file"
+                  accept="application/pdf,image/*"
                   onChange={(e) => void handleUniversalStorageUpload(e)}
                   className="sr-only"
                 />
@@ -2549,7 +2629,7 @@ export function AdminPanel({ user, onDataMutated, onClose }: AdminPanelProps) {
             {storageUploadProgress !== null && (
               <div className="rounded-xl border border-[#1E2029] bg-[#0B0C10] p-4">
                 <div className="flex justify-between text-xs text-[#D6D3CD] mb-2">
-                  <span>Enviando para Firebase Storage...</span>
+                  <span>Comprimindo e enviando para Vercel Blob...</span>
                   <span className="font-mono-tabular">{storageUploadProgress}%</span>
                 </div>
                 <div className="h-1.5 w-full rounded bg-[#181920] overflow-hidden">

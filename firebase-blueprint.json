@@ -52,6 +52,12 @@
           "minLength": 0,
           "maxLength": 500
         },
+        "price": {
+          "type": "string",
+          "description": "Product price label (e.g. R$ 39,90).",
+          "minLength": 0,
+          "maxLength": 40
+        },
         "workType": {
           "type": "string",
           "enum": ["livro", "conto"],

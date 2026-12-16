@@ -154,8 +154,10 @@ export function CoverCropUploader({
       onChange(result.url);
       setInfoMsg(
         result.usedFallback
-          ? 'Imagem recortada e salva diretamente com segurança.'
-          : 'Imagem recortada e enviada ao Firebase Storage.'
+          ? 'Imagem recortada, comprimida e salva diretamente com segurança.'
+          : result.provider === 'vercel-blob'
+          ? 'Imagem recortada, comprimida e enviada ao Vercel Blob.'
+          : 'Imagem recortada, comprimida e salva no Storage.'
       );
       setSourceUrl(null);
     } catch (err) {

@@ -3,6 +3,7 @@ import { ArrowRight, BellRing, BookOpen, ShoppingBag } from 'lucide-react';
 import { motion, useScroll, useTransform } from 'motion/react';
 import { HERO_IMAGE_PATH } from '../data/showcaseDefaults';
 import { trackSiteEvent } from '../lib/analytics';
+import { getPrimaryWorkPrice } from '../lib/dataService';
 import { SiteSettings, Work } from '../types';
 import { ResilientImage } from './ResilientImage';
 
@@ -41,10 +42,16 @@ export function HeroSection({
     ? 'Pré-venda'
     : 'Disponível';
 
+  const workPrice = getPrimaryWorkPrice(featuredWork);
+
   const primaryCtaLabel = isComingSoon
     ? 'Quero ser avisado do lançamento'
     : isPreOrder
-    ? 'Reservar'
+    ? workPrice
+      ? `Reservar · ${workPrice}`
+      : 'Reservar'
+    : workPrice
+    ? `Comprar · ${workPrice}`
     : 'Comprar';
 
   const tickerItems = useMemo(() => {

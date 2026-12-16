@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { trackSiteEvent } from '../lib/analytics';
+import { getPrimaryWorkPrice } from '../lib/dataService';
 import { Work, WorkStatus, WorkType } from '../types';
 import { ResilientImage } from './ResilientImage';
 
@@ -41,9 +42,10 @@ const TYPE_LABELS: Record<WorkType, string> = {
 };
 
 function getWorkActionLabel(work: Work): string {
+  const price = getPrimaryWorkPrice(work);
   if (work.status === 'em_breve') return 'Quero ser avisado do lançamento';
-  if (work.status === 'pre_venda') return 'Reservar';
-  return 'Comprar';
+  if (work.status === 'pre_venda') return price ? `Reservar · ${price}` : 'Reservar';
+  return price ? `Comprar · ${price}` : 'Comprar';
 }
 
 export function WorksSection({
@@ -583,13 +585,21 @@ export function WorksSection({
                   </div>
 
                   <div className="mt-5 pt-3 border-t border-[#161820] flex flex-wrap items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onSelectWork(work)}
-                      className="btn-obsidian px-3 py-1.5 text-xs font-medium text-[#F2EFE9] cursor-pointer whitespace-nowrap"
-                    >
-                      Sinopse
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onSelectWork(work)}
+                        className="btn-obsidian px-3 py-1.5 text-xs font-medium text-[#F2EFE9] cursor-pointer whitespace-nowrap"
+                      >
+                        Sinopse
+                      </button>
+
+                      {getPrimaryWorkPrice(work) && (
+                        <span className="text-xs font-mono-tabular font-semibold text-[#F2EFE9]">
+                          {getPrimaryWorkPrice(work)}
+                        </span>
+                      )}
+                    </div>
 
                     <button
                       type="button"

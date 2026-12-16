@@ -5,6 +5,7 @@ export interface WorkFormatLink {
   format: string;
   retailer: string;
   url: string;
+  price?: string;
 }
 
 export interface Work {
@@ -17,6 +18,7 @@ export interface Work {
   coverUrl: string;
   bannerUrl: string;
   externalLink: string;
+  price?: string;
   workType: WorkType;
   status: WorkStatus;
   seriesName: string;

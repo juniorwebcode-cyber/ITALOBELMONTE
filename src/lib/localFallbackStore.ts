@@ -328,3 +328,52 @@ export function clearLocalTrafficEvents(): void {
     // Ignore
   }
 }
+
+const MEDIA_ASSETS_KEY = 'italo_belmonte_media_assets_v1';
+
+export interface LocalMediaAssetItem {
+  id: string;
+  name: string;
+  url: string;
+  storagePath: string;
+  contentType: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
+export function getLocalMediaAssets(): LocalMediaAssetItem[] {
+  try {
+    const raw = window.localStorage.getItem(MEDIA_ASSETS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as LocalMediaAssetItem[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function addLocalMediaAsset(asset: Omit<LocalMediaAssetItem, 'id' | 'createdAt'>): void {
+  try {
+    const current = getLocalMediaAssets().filter((item) => item.url !== asset.url);
+    const next: LocalMediaAssetItem = {
+      ...asset,
+      id: generateSafeToken('asset'),
+      createdAt: new Date().toISOString().slice(0, 10),
+    };
+    window.localStorage.setItem(MEDIA_ASSETS_KEY, JSON.stringify([next, ...current].slice(0, 120)));
+  } catch {
+    // Ignore
+  }
+}
+
+export function deleteLocalMediaAsset(idOrUrl: string): void {
+  try {
+    const updated = getLocalMediaAssets().filter(
+      (item) => item.id !== idOrUrl && item.url !== idOrUrl
+    );
+    window.localStorage.setItem(MEDIA_ASSETS_KEY, JSON.stringify(updated));
+  } catch {
+    // Ignore
+  }
+}
+

@@ -16,6 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 import { trackSiteEvent } from '../lib/analytics';
+import { formatWorkPrice, getPrimaryWorkPrice } from '../lib/dataService';
 import { SiteSettings, Work } from '../types';
 import { ResilientImage } from './ResilientImage';
 
@@ -66,11 +67,17 @@ export function WorkDetailPage({
 
   const typeLabel = work.workType === 'conto' ? 'Conto' : 'Livro / Romance';
 
+  const primaryPrice = getPrimaryWorkPrice(work);
+
   const ctaLabel =
     work.status === 'em_breve'
       ? 'Quero ser avisado do lançamento'
       : work.status === 'pre_venda'
-      ? 'Reservar'
+      ? primaryPrice
+        ? `Reservar · ${primaryPrice}`
+        : 'Reservar'
+      : primaryPrice
+      ? `Comprar · ${primaryPrice}`
       : 'Comprar';
 
   const scrollToTopic = (selector: string) => {
@@ -368,49 +375,67 @@ export function WorkDetailPage({
             </h3>
             {work.formats && work.formats.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {work.formats.map((fmt, idx) => (
-                  <div
-                    key={`${fmt.format}-${idx}`}
-                    className="flex items-center justify-between gap-4 p-4 rounded-xl border border-[#20222D] bg-[#0B0C10]"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#F2EFE9]">{fmt.format}</p>
-                      <p className="text-xs text-[#B5B2AA] truncate">
-                        {fmt.retailer || 'Loja oficial / Distribuição'}
-                      </p>
-                    </div>
-                    {fmt.url ? (
-                      fmt.url.startsWith('#') ? (
+                {work.formats.map((fmt, idx) => {
+                  const fmtPrice = formatWorkPrice(fmt.price) || primaryPrice;
+                  return (
+                    <div
+                      key={`${fmt.format}-${idx}`}
+                      className="flex items-center justify-between gap-4 p-4 rounded-xl border border-[#20222D] bg-[#0B0C10]"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-semibold text-[#F2EFE9]">{fmt.format}</p>
+                          {fmtPrice && (
+                            <span className="text-xs font-mono-tabular font-semibold text-[#F3A6AC]">
+                              {fmtPrice}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[#B5B2AA] truncate">
+                          {fmt.retailer || 'Loja oficial / Distribuição'}
+                        </p>
+                      </div>
+                      {fmt.url ? (
+                        fmt.url.startsWith('#') ? (
+                          <button
+                            type="button"
+                            onClick={onBack}
+                            className="btn-obsidian px-3.5 py-2 text-xs text-[#F2EFE9] shrink-0 cursor-pointer"
+                          >
+                            {fmtPrice ? `Acessar · ${fmtPrice}` : 'Acessar no site'}
+                          </button>
+                        ) : (
+                          <a
+                            href={fmt.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => trackSiteEvent('purchase_click', { workSlug: work.slug })}
+                            className="btn-crimson inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#F2EFE9] shrink-0"
+                          >
+                            <span>
+                              {work.status === 'pre_venda'
+                                ? fmtPrice
+                                  ? `Reservar · ${fmtPrice}`
+                                  : 'Reservar'
+                                : fmtPrice
+                                ? `Comprar · ${fmtPrice}`
+                                : 'Comprar'}
+                            </span>
+                            <ArrowUpRight className="w-3.5 h-3.5" />
+                          </a>
+                        )
+                      ) : (
                         <button
                           type="button"
-                          onClick={onBack}
-                          className="btn-obsidian px-3.5 py-2 text-xs text-[#F2EFE9] shrink-0 cursor-pointer"
+                          onClick={() => onOpenWaitlist(work)}
+                          className="btn-obsidian px-3.5 py-2 text-xs text-[#D6D3CD] shrink-0 cursor-pointer"
                         >
-                          Acessar no site
+                          Avise-me
                         </button>
-                      ) : (
-                        <a
-                          href={fmt.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() => trackSiteEvent('purchase_click', { workSlug: work.slug })}
-                          className="btn-crimson inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#F2EFE9] shrink-0"
-                        >
-                          <span>{work.status === 'pre_venda' ? 'Reservar' : 'Comprar'}</span>
-                          <ArrowUpRight className="w-3.5 h-3.5" />
-                        </a>
-                      )
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => onOpenWaitlist(work)}
-                        className="btn-obsidian px-3.5 py-2 text-xs text-[#D6D3CD] shrink-0 cursor-pointer"
-                      >
-                        Avise-me
-                      </button>
-                    )}
-                  </div>
-                ))}
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             ) : (
               <p className="text-sm text-[#B5B2AA]">

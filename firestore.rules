@@ -42,7 +42,7 @@ service cloud.firestore {
       ]) &&
       data.keys().hasOnly([
         'slug', 'title', 'subtitle', 'synopsis', 'samplePages', 'coverUrl', 'bannerUrl',
-        'externalLink', 'workType', 'status', 'seriesName', 'seriesVolume',
+        'externalLink', 'price', 'workType', 'status', 'seriesName', 'seriesVolume',
         'publicationDateLabel', 'releaseYear', 'languages', 'genres', 'genre',
         'formats', 'featured', 'order', 'createdAt', 'updatedAt'
       ]) &&
@@ -54,6 +54,7 @@ service cloud.firestore {
       data.coverUrl is string && data.coverUrl.size() <= 450000 &&
       data.bannerUrl is string && data.bannerUrl.size() <= 450000 &&
       data.externalLink is string && data.externalLink.size() <= 500 &&
+      (!('price' in data) || (data.price is string && data.price.size() <= 40)) &&
       data.workType in ['livro', 'conto'] &&
       data.status in ['publicado', 'em_breve', 'pre_venda'] &&
       data.seriesName is string && data.seriesName.size() <= 120 &&
@@ -268,7 +269,7 @@ service cloud.firestore {
                     incoming().updatedAt == request.time &&
                     incoming().diff(existing()).affectedKeys().hasOnly([
                       'slug', 'title', 'subtitle', 'synopsis', 'samplePages', 'coverUrl', 'bannerUrl',
-                      'externalLink', 'workType', 'status', 'seriesName', 'seriesVolume',
+                      'externalLink', 'price', 'workType', 'status', 'seriesName', 'seriesVolume',
                       'publicationDateLabel', 'releaseYear', 'languages', 'genres', 'genre',
                       'formats', 'featured', 'order', 'updatedAt'
                     ]);

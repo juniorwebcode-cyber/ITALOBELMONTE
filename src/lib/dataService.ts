@@ -69,6 +69,26 @@ export function generateSafeToken(prefix = 'tok'): string {
   return `${prefix}_${hex}`;
 }
 
+export function formatWorkPrice(rawPrice?: string): string {
+  const clean = (rawPrice || '').trim().slice(0, 40);
+  if (!clean) return '';
+  if (/^\d+([.,]\d{1,2})?$/.test(clean)) {
+    const normalized = clean.replace(',', '.');
+    const numeric = Number.parseFloat(normalized);
+    if (Number.isFinite(numeric)) {
+      return `R$ ${numeric.toFixed(2).replace('.', ',')}`;
+    }
+  }
+  return clean;
+}
+
+export function getPrimaryWorkPrice(work: Pick<Work, 'price' | 'formats'>): string {
+  const direct = formatWorkPrice(work.price);
+  if (direct) return direct;
+  const fromFormat = work.formats?.find((f) => Boolean(f.price?.trim()))?.price;
+  return formatWorkPrice(fromFormat);
+}
+
 export function normalizeWork(id: string, raw: Record<string, unknown>): Work {
   const title = typeof raw.title === 'string' && raw.title.trim() ? raw.title : 'Sem título';
   const genre = typeof raw.genre === 'string' && raw.genre.trim() ? raw.genre : 'Terror Psicológico';
@@ -88,6 +108,7 @@ export function normalizeWork(id: string, raw: Record<string, unknown>): Work {
           format: typeof f.format === 'string' ? f.format : 'E-book',
           retailer: typeof f.retailer === 'string' ? f.retailer : '',
           url: typeof f.url === 'string' ? f.url : '',
+          price: typeof f.price === 'string' ? f.price : '',
         }))
     : [];
 
@@ -101,6 +122,7 @@ export function normalizeWork(id: string, raw: Record<string, unknown>): Work {
     coverUrl: typeof raw.coverUrl === 'string' ? raw.coverUrl : '',
     bannerUrl: typeof raw.bannerUrl === 'string' ? raw.bannerUrl : '',
     externalLink: typeof raw.externalLink === 'string' ? raw.externalLink : '',
+    price: typeof raw.price === 'string' ? raw.price : '',
     workType: raw.workType === 'conto' ? 'conto' : 'livro',
     status:
       raw.status === 'em_breve' || raw.status === 'pre_venda' || raw.status === 'publicado'
@@ -155,6 +177,7 @@ function sanitizeWorkPayload(input: WorkInput) {
       format: f.format.trim().slice(0, 40),
       retailer: f.retailer.trim().slice(0, 80),
       url: f.url.trim().slice(0, 500),
+      price: (f.price || '').trim().slice(0, 40),
     }));
 
   return {
@@ -166,6 +189,7 @@ function sanitizeWorkPayload(input: WorkInput) {
     coverUrl: (input.coverUrl || '').trim().slice(0, 450000),
     bannerUrl: (input.bannerUrl || '').trim().slice(0, 450000),
     externalLink: (input.externalLink || '').trim().slice(0, 500),
+    price: (input.price || '').trim().slice(0, 40),
     workType: input.workType === 'conto' ? 'conto' : ('livro' as const),
     status:
       input.status === 'em_breve' || input.status === 'pre_venda'
