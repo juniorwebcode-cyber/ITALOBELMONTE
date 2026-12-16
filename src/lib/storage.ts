@@ -1,4 +1,4 @@
-import { upload as uploadVercelBlobClient } from '@vercel/blob/client';
+import { put as putVercelBlobClient } from '@vercel/blob/client';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { deleteObject, getDownloadURL, ref, uploadBytesResumable } from 'firebase/storage';
 import { PDFDocument } from 'pdf-lib';
@@ -263,6 +263,37 @@ class BlobRouteError extends Error {
   }
 }
 
+async function parseBlobRouteResponse(response: Response): Promise<{
+  ok?: boolean;
+  code?: string;
+  error?: string;
+  clientToken?: string;
+  url?: string;
+  pathname?: string;
+  contentType?: string;
+  rawText: string;
+}> {
+  const rawText = await response.text();
+  if (!rawText) {
+    return { rawText: '' };
+  }
+  try {
+    const parsed = JSON.parse(rawText) as Record<string, unknown>;
+    return {
+      ok: typeof parsed.ok === 'boolean' ? parsed.ok : undefined,
+      code: typeof parsed.code === 'string' ? parsed.code : undefined,
+      error: typeof parsed.error === 'string' ? parsed.error : undefined,
+      clientToken: typeof parsed.clientToken === 'string' ? parsed.clientToken : undefined,
+      url: typeof parsed.url === 'string' ? parsed.url : undefined,
+      pathname: typeof parsed.pathname === 'string' ? parsed.pathname : undefined,
+      contentType: typeof parsed.contentType === 'string' ? parsed.contentType : undefined,
+      rawText,
+    };
+  } catch {
+    return { rawText };
+  }
+}
+
 async function uploadToVercelBlob(
   blob: Blob,
   folder: 'covers' | 'posts' | 'settings' | 'uploads',
@@ -273,6 +304,7 @@ async function uploadToVercelBlob(
   const idToken = await getAdminIdToken();
   const safeName = sanitizeFileName(fileName);
   const pathname = `${folder}/${Date.now()}_${safeName}`;
+  const isMultipart = blob.size > 3_500_000;
 
   if (!idToken) {
     throw new BlobRouteError(
@@ -282,15 +314,67 @@ async function uploadToVercelBlob(
     );
   }
 
-  // First check endpoint health & token configuration cleanly via client upload
-  try {
-    const result = await uploadVercelBlobClient(pathname, blob, {
-      access: 'public',
-      handleUploadUrl: '/api/blob-upload',
-      headers: {
-        Authorization: `Bearer ${idToken}`,
+  // Step A: Request signed client token explicitly so we never lose real HTTP/JSON diagnostics
+  const tokenResp = await fetch('/api/blob-upload', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({
+      type: 'blob.generate-client-token',
+      payload: {
+        pathname,
+        clientPayload: null,
+        multipart: isMultipart,
       },
-      multipart: blob.size > 3_500_000,
+    }),
+  });
+
+  const tokenData = await parseBlobRouteResponse(tokenResp);
+
+  if (tokenResp.status === 404) {
+    throw new BlobRouteError('Rota /api/blob-upload indisponível neste preview local.', 'NOT_FOUND', 404);
+  }
+
+  if (tokenResp.status === 503 || tokenData.code === 'MISSING_BLOB_TOKEN') {
+    throw new BlobRouteError(
+      tokenData.error ||
+        'Vercel Blob não configurado: adicione a integração Blob na Vercel (Storage -> Create Database -> Blob) para gerar BLOB_READ_WRITE_TOKEN e faça Redeploy.',
+      'MISSING_BLOB_TOKEN',
+      503
+    );
+  }
+
+  if (tokenResp.status === 401 || tokenData.code === 'UNAUTHORIZED') {
+    throw new BlobRouteError(
+      tokenData.error ||
+        'Sessão administrativa não autorizada no servidor. Clique em Sair e entre novamente no painel.',
+      'UNAUTHORIZED',
+      401
+    );
+  }
+
+  if (!tokenResp.ok || !tokenData.clientToken) {
+    const snippet = tokenData.rawText
+      ? tokenData.rawText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140)
+      : '';
+    throw new BlobRouteError(
+      tokenData.error ||
+        (snippet
+          ? `Erro na rota /api/blob-upload (HTTP ${tokenResp.status}): ${snippet}`
+          : `Falha ao autorizar envio no Vercel Blob (HTTP ${tokenResp.status}).`),
+      tokenData.code || 'BLOB_TOKEN_ERROR',
+      tokenResp.status || 500
+    );
+  }
+
+  // Step B: Direct browser-to-Vercel-Blob upload using the scoped client token
+  try {
+    const result = await putVercelBlobClient(pathname, blob, {
+      access: 'public',
+      token: tokenData.clientToken,
+      multipart: isMultipart,
       contentType,
       onUploadProgress: (ev) => {
         if (onProgress && Number.isFinite(ev.percentage)) {
@@ -304,27 +388,8 @@ async function uploadToVercelBlob(
       pathname: result.pathname,
       contentType: result.contentType || contentType,
     };
-  } catch (clientErr) {
-    const msg = clientErr instanceof Error ? clientErr.message : String(clientErr);
-
-    // Detect missing BLOB_READ_WRITE_TOKEN or auth errors cleanly without masking them
-    if (msg.includes('MISSING_BLOB_TOKEN') || msg.includes('BLOB_READ_WRITE_TOKEN')) {
-      throw new BlobRouteError(
-        'Configure o Vercel Blob no painel da Vercel (Storage -> Create Database -> Blob) para ativar BLOB_READ_WRITE_TOKEN.',
-        'MISSING_BLOB_TOKEN',
-        503
-      );
-    }
-
-    if (msg.includes('401') || msg.includes('não autenticada') || msg.includes('autorizada')) {
-      throw new BlobRouteError(msg, 'UNAUTHORIZED', 401);
-    }
-
-    if (msg.includes('404') || msg.includes('Not Found')) {
-      throw new BlobRouteError('Rota /api/blob-upload indisponível neste preview local.', 'NOT_FOUND', 404);
-    }
-
-    // Compact server-side put fallback when file fits safely below Vercel's 4.5 MB limit
+  } catch (clientPutErr) {
+    // Step C: Compact serverless fallback when browser direct PUT is blocked (CORS/proxy) & payload <= 2.7 MB
     if (blob.size <= MAX_DIRECT_SERVER_BYTES) {
       onProgress?.(55);
       const base64 = await blobToBase64(blob);
@@ -342,14 +407,7 @@ async function uploadToVercelBlob(
         }),
       });
 
-      const data = (await response.json().catch(() => ({}))) as {
-        ok?: boolean;
-        code?: string;
-        error?: string;
-        url?: string;
-        pathname?: string;
-        contentType?: string;
-      };
+      const data = await parseBlobRouteResponse(response);
 
       if (!response.ok || !data.ok || !data.url) {
         if (response.status === 503 || data.code === 'MISSING_BLOB_TOKEN') {
@@ -364,7 +422,8 @@ async function uploadToVercelBlob(
           throw new BlobRouteError('Rota /api/blob-upload indisponível neste ambiente.', 'NOT_FOUND', 404);
         }
         throw new BlobRouteError(
-          data.error || 'Não foi possível concluir o envio para o Vercel Blob.',
+          data.error ||
+            `Não foi possível concluir o envio para o Vercel Blob (HTTP ${response.status}).`,
           data.code || 'UPLOAD_ERROR',
           response.status || 500
         );
@@ -377,9 +436,11 @@ async function uploadToVercelBlob(
       };
     }
 
-    throw clientErr instanceof Error
-      ? clientErr
-      : new Error('Falha ao enviar arquivo para o Vercel Blob.');
+    const msg =
+      clientPutErr instanceof Error
+        ? clientPutErr.message
+        : 'Falha ao enviar arquivo diretamente ao Vercel Blob.';
+    throw new BlobRouteError(msg, 'UPLOAD_ERROR', 500);
   }
 }
 
