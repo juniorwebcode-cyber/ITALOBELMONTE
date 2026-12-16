@@ -1,5 +1,12 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { AUTHOR_PHOTO_PATH } from '../data/showcaseDefaults';
+import { SiteSettings } from '../types';
+import { ResilientImage } from './ResilientImage';
+
+interface AuthorBioSectionProps {
+  settings: SiteSettings;
+}
 
 const LITERARY_PILLARS = [
   {
@@ -22,93 +29,86 @@ const LITERARY_PILLARS = [
   },
 ];
 
-export function AuthorBioSection() {
+export function AuthorBioSection({ settings }: AuthorBioSectionProps) {
   const [activePillar, setActivePillar] = useState(LITERARY_PILLARS[0]);
+  const photoUrl = settings.authorPhotoUrl || AUTHOR_PHOTO_PATH;
 
   return (
-    <section id="sobre" className="relative z-20 border-b border-[#1A1B22] bg-[#050507] py-20 lg:py-28">
-      <div className="mx-auto max-w-6xl px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-40px' }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-5"
-          >
-            <p className="text-xs tracking-[0.2em] uppercase text-[#9E1B24] font-medium">
-              O Autor
-            </p>
-            <h2 className="mt-2 font-display text-4xl sm:text-5xl font-semibold text-[#F2EFE9] leading-tight [text-wrap:balance]">
-              Onde a lucidez falha, a história começa.
-            </h2>
+    <section
+      id="sobre"
+      className="relative z-20 w-full border-b border-[#1A1B22] bg-[#050507] overflow-hidden"
+    >
+      {/* Full-bleed wide editorial split: image bleeds edge-to-edge on left while keeping comfortable reading column on right */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+        <div className="lg:col-span-5 relative min-h-[380px] sm:min-h-[460px] lg:min-h-[620px] overflow-hidden bg-[#0A0B0F]">
+          <ResilientImage
+            src={photoUrl}
+            alt={`Retrato editorial de ${settings.brandName || 'Italo Belmonte'}`}
+            fallbackTitle={settings.brandName || 'Italo Belmonte'}
+            className="w-full h-full object-cover object-top"
+            containerClassName="w-full h-full"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[#050507] via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-transparent lg:to-[#050507]"
+          />
+        </div>
 
-            <p className="mt-6 text-[15px] leading-relaxed text-[#9C9A94]">
-              <strong className="text-[#F2EFE9] font-medium">Italo Belmonte</strong> escreve ficção psicológica, terror atmosférico e drama de câmara. Sua prosa investiga o ponto exato em que o afeto se confunde com ameaça.
-            </p>
-          </motion.div>
+        <div className="lg:col-span-7 flex items-center py-14 sm:py-16 lg:py-24 px-5 sm:px-10 lg:px-16">
+          <div className="w-full max-w-2xl space-y-8">
+            <div>
+              <p className="text-xs tracking-[0.22em] uppercase text-[#D4404A] font-semibold">
+                O Autor
+              </p>
+              <h2 className="mt-2 font-display text-3xl sm:text-5xl font-semibold text-[#F2EFE9] leading-tight [text-wrap:balance]">
+                {settings.authorHeadline}
+              </h2>
 
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-40px' }}
-            transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-7 rounded-3xl border border-[#1E2029] bg-[#0A0B0F] p-6 sm:p-8 space-y-6"
-          >
-            {/* Interactive Pillars */}
-            <div className="flex flex-wrap gap-2">
-              {LITERARY_PILLARS.map((pillar) => {
-                const active = activePillar.id === pillar.id;
-                return (
-                  <button
-                    key={pillar.id}
-                    type="button"
-                    onClick={() => setActivePillar(pillar)}
-                    className={`px-4 py-2 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
-                      active
-                        ? 'bg-[#9E1B24] text-[#F2EFE9] shadow-[0_6px_20px_-4px_rgba(158,27,36,0.55)]'
-                        : 'bg-[#12131A] text-[#9C9A94] hover:text-[#F2EFE9] border border-[#20222D]'
-                    }`}
-                  >
-                    {pillar.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activePillar.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                className="pt-2 space-y-3 min-h-[120px]"
-              >
-                <h3 className="font-display text-2xl sm:text-3xl text-[#F2EFE9] leading-snug">
-                  {activePillar.headline}
-                </h3>
-                <p className="text-[15px] leading-relaxed text-[#B8B4AC]">
-                  {activePillar.body}
-                </p>
-              </motion.div>
-            </AnimatePresence>
-
-            <div className="pt-5 border-t border-[#171820] grid grid-cols-1 sm:grid-cols-3 gap-6">
-              <div>
-                <p className="text-xs text-[#6D6B66] uppercase tracking-wider">Foco Literário</p>
-                <p className="mt-1 font-display text-xl text-[#F2EFE9]">Terror Psicológico</p>
-              </div>
-              <div>
-                <p className="text-xs text-[#6D6B66] uppercase tracking-wider">Atmosfera</p>
-                <p className="mt-1 font-display text-xl text-[#F2EFE9]">Drama &amp; Noir</p>
-              </div>
-              <div>
-                <p className="text-xs text-[#6D6B66] uppercase tracking-wider">Publicação</p>
-                <p className="mt-1 font-display text-xl text-[#F2EFE9]">Romances &amp; Ensaios</p>
+              <div className="mt-5 space-y-4 text-[15px] sm:text-base leading-relaxed text-[#C8C4BC] whitespace-pre-line">
+                {settings.authorBio}
               </div>
             </div>
-          </motion.div>
+
+            <div className="pt-6 border-t border-[#1A1B22] space-y-5">
+              <div className="flex flex-wrap gap-2">
+                {LITERARY_PILLARS.map((pillar) => {
+                  const active = activePillar.id === pillar.id;
+                  return (
+                    <button
+                      key={pillar.id}
+                      type="button"
+                      onClick={() => setActivePillar(pillar)}
+                      className={`px-3.5 py-2 rounded-[10px] text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                        active
+                          ? 'bg-[#9E1B24] text-[#F2EFE9]'
+                          : 'bg-[#0D0E14] text-[#C8C4BC] hover:text-[#F2EFE9] border border-[#20222D]'
+                      }`}
+                    >
+                      {pillar.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activePillar.id}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                  className="space-y-2 min-h-[100px]"
+                >
+                  <h3 className="font-display text-2xl sm:text-3xl text-[#F2EFE9] leading-snug">
+                    {activePillar.headline}
+                  </h3>
+                  <p className="text-[15px] leading-relaxed text-[#B8B4AC]">
+                    {activePillar.body}
+                  </p>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </div>
         </div>
       </div>
     </section>

@@ -1,9 +1,42 @@
-import { SHOWCASE_POSTS, SHOWCASE_WORKS } from '../data/showcaseDefaults';
-import { BlogPost, BlogPostInput, Work, WorkInput } from '../types';
+import {
+  DEFAULT_SITE_SETTINGS,
+  SHOWCASE_POSTS,
+  SHOWCASE_WORKS,
+} from '../data/showcaseDefaults';
+import {
+  BlogPost,
+  BlogPostInput,
+  NewsletterSubscriber,
+  SiteSettings,
+  Work,
+  WorkInput,
+  WorkWaitlistEntry,
+} from '../types';
+import { generateSafeToken, normalizeWork, slugify } from './dataService';
 
-const WORKS_KEY = 'italo_belmonte_works_v1';
-const POSTS_KEY = 'italo_belmonte_posts_v1';
+const WORKS_KEY = 'italo_belmonte_works_v2';
+const POSTS_KEY = 'italo_belmonte_posts_v2';
+const SETTINGS_KEY = 'italo_belmonte_settings_v2';
+const NEWSLETTER_KEY = 'italo_belmonte_newsletter_v2';
+const WAITLIST_KEY = 'italo_belmonte_waitlist_v2';
 const SESSION_KEY = 'italo_belmonte_local_admin_v1';
+const INTRO_SEEN_KEY = 'italo_belmonte_intro_seen_v1';
+
+export function hasSeenIntroThisSession(): boolean {
+  try {
+    return window.sessionStorage.getItem(INTRO_SEEN_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function markIntroSeenThisSession(): void {
+  try {
+    window.sessionStorage.setItem(INTRO_SEEN_KEY, 'true');
+  } catch {
+    // ignore
+  }
+}
 
 export function getLocalAdminSession(): boolean {
   try {
@@ -28,11 +61,24 @@ export function setLocalAdminSession(active: boolean): void {
 export function getLocalWorks(): Work[] {
   try {
     const raw = window.localStorage.getItem(WORKS_KEY);
-    if (!raw) return SHOWCASE_WORKS;
-    const parsed = JSON.parse(raw) as Work[];
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : SHOWCASE_WORKS;
+    if (!raw) {
+      return SHOWCASE_WORKS.map((w) =>
+        normalizeWork(w.id, w as unknown as Record<string, unknown>)
+      );
+    }
+    const parsed = JSON.parse(raw) as Record<string, unknown>[];
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed.map((item, idx) =>
+        normalizeWork(String(item.id || `work-${idx}`), item)
+      );
+    }
+    return SHOWCASE_WORKS.map((w) =>
+      normalizeWork(w.id, w as unknown as Record<string, unknown>)
+    );
   } catch {
-    return SHOWCASE_WORKS;
+    return SHOWCASE_WORKS.map((w) =>
+      normalizeWork(w.id, w as unknown as Record<string, unknown>)
+    );
   }
 }
 
@@ -40,16 +86,16 @@ export function saveLocalWorks(works: Work[]): void {
   try {
     window.localStorage.setItem(WORKS_KEY, JSON.stringify(works));
   } catch {
-    // Ignore storage unavailability
+    // Ignore
   }
 }
 
 export function createLocalWork(input: WorkInput): Work[] {
   const current = getLocalWorks();
-  const next: Work = {
+  const next = normalizeWork(`local-work-${Date.now()}`, {
     ...input,
-    id: `local-work-${Date.now()}`,
-  };
+    slug: slugify(input.slug || input.title),
+  } as unknown as Record<string, unknown>);
   const updated = [...current, next].sort((a, b) => a.order - b.order);
   saveLocalWorks(updated);
   return updated;
@@ -58,7 +104,14 @@ export function createLocalWork(input: WorkInput): Work[] {
 export function updateLocalWork(id: string, input: WorkInput): Work[] {
   const current = getLocalWorks();
   const updated = current
-    .map((w) => (w.id === id ? { ...w, ...input } : w))
+    .map((w) =>
+      w.id === id
+        ? normalizeWork(id, {
+            ...input,
+            slug: slugify(input.slug || input.title),
+          } as unknown as Record<string, unknown>)
+        : w
+    )
     .sort((a, b) => a.order - b.order);
   saveLocalWorks(updated);
   return updated;
@@ -85,7 +138,7 @@ export function saveLocalPosts(posts: BlogPost[]): void {
   try {
     window.localStorage.setItem(POSTS_KEY, JSON.stringify(posts));
   } catch {
-    // Ignore storage unavailability
+    // Ignore
   }
 }
 
@@ -111,4 +164,130 @@ export function deleteLocalPost(id: string): BlogPost[] {
   const updated = getLocalPosts().filter((p) => p.id !== id);
   saveLocalPosts(updated);
   return updated;
+}
+
+export function getLocalSiteSettings(): SiteSettings {
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return DEFAULT_SITE_SETTINGS;
+    return {
+      ...DEFAULT_SITE_SETTINGS,
+      ...(JSON.parse(raw) as Partial<SiteSettings>),
+    };
+  } catch {
+    return DEFAULT_SITE_SETTINGS;
+  }
+}
+
+export function saveLocalSiteSettings(settings: SiteSettings): void {
+  try {
+    window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore
+  }
+}
+
+export function getLocalNewsletterSubscribers(): NewsletterSubscriber[] {
+  try {
+    const raw = window.localStorage.getItem(NEWSLETTER_KEY);
+    return raw ? (JSON.parse(raw) as NewsletterSubscriber[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveLocalNewsletterSubscription(email: string): {
+  subscriberId: string;
+  confirmToken: string;
+  unsubscribeToken: string;
+} {
+  const list = getLocalNewsletterSubscribers();
+  const subscriberId = generateSafeToken('sub');
+  const confirmToken = generateSafeToken('conf');
+  const unsubscribeToken = generateSafeToken('unsub');
+  const next: NewsletterSubscriber = {
+    id: subscriberId,
+    email: email.trim().toLowerCase(),
+    status: 'pendente',
+    confirmToken,
+    unsubscribeToken,
+    consentLgpd: true,
+    createdAt: new Date().toISOString().slice(0, 10),
+  };
+  try {
+    window.localStorage.setItem(NEWSLETTER_KEY, JSON.stringify([next, ...list]));
+  } catch {
+    // Ignore
+  }
+  return { subscriberId, confirmToken, unsubscribeToken };
+}
+
+export function confirmLocalNewsletterSubscription(subscriberId: string): void {
+  const list = getLocalNewsletterSubscribers().map((s) =>
+    s.id === subscriberId
+      ? {
+          ...s,
+          status: 'confirmado' as const,
+          confirmedAt: new Date().toISOString().slice(0, 10),
+        }
+      : s
+  );
+  try {
+    window.localStorage.setItem(NEWSLETTER_KEY, JSON.stringify(list));
+  } catch {
+    // Ignore
+  }
+}
+
+export function unsubscribeLocalNewsletter(emailOrId: string): boolean {
+  const q = emailOrId.trim().toLowerCase();
+  const list = getLocalNewsletterSubscribers();
+  let matched = false;
+  const updated = list.map((s) => {
+    if (s.id === emailOrId || s.email.toLowerCase() === q) {
+      matched = true;
+      return {
+        ...s,
+        status: 'descadastrado' as const,
+        unsubscribedAt: new Date().toISOString().slice(0, 10),
+      };
+    }
+    return s;
+  });
+  try {
+    window.localStorage.setItem(NEWSLETTER_KEY, JSON.stringify(updated));
+  } catch {
+    // Ignore
+  }
+  return matched;
+}
+
+export function getLocalWorkWaitlist(): WorkWaitlistEntry[] {
+  try {
+    const raw = window.localStorage.getItem(WAITLIST_KEY);
+    return raw ? (JSON.parse(raw) as WorkWaitlistEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function addLocalWorkWaitlist(
+  work: Pick<Work, 'id' | 'slug' | 'title'>,
+  email: string
+): void {
+  const list = getLocalWorkWaitlist();
+  const next: WorkWaitlistEntry = {
+    id: `wl-${Date.now()}`,
+    workId: work.id,
+    workSlug: work.slug,
+    workTitle: work.title,
+    email: email.trim().toLowerCase(),
+    consentLgpd: true,
+    createdAt: new Date().toISOString().slice(0, 10),
+  };
+  try {
+    window.localStorage.setItem(WAITLIST_KEY, JSON.stringify([next, ...list]));
+  } catch {
+    // Ignore
+  }
 }

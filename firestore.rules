@@ -35,20 +35,35 @@ service cloud.firestore {
     // --- Validation Blueprints ---
     function isValidWork(data) {
       return data.keys().hasAll([
-        'title', 'subtitle', 'synopsis', 'coverUrl', 'externalLink',
-        'genre', 'releaseYear', 'featured', 'order', 'createdAt', 'updatedAt'
+        'slug', 'title', 'subtitle', 'synopsis', 'samplePages', 'coverUrl', 'bannerUrl',
+        'externalLink', 'workType', 'status', 'seriesName', 'seriesVolume',
+        'publicationDateLabel', 'releaseYear', 'languages', 'genres', 'genre',
+        'formats', 'featured', 'order', 'createdAt', 'updatedAt'
       ]) &&
       data.keys().hasOnly([
-        'title', 'subtitle', 'synopsis', 'coverUrl', 'externalLink',
-        'genre', 'releaseYear', 'featured', 'order', 'createdAt', 'updatedAt'
+        'slug', 'title', 'subtitle', 'synopsis', 'samplePages', 'coverUrl', 'bannerUrl',
+        'externalLink', 'workType', 'status', 'seriesName', 'seriesVolume',
+        'publicationDateLabel', 'releaseYear', 'languages', 'genres', 'genre',
+        'formats', 'featured', 'order', 'createdAt', 'updatedAt'
       ]) &&
+      data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 160 && data.slug.matches('^[a-z0-9\\-]+$') &&
       data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
       data.subtitle is string && data.subtitle.size() <= 180 &&
-      data.synopsis is string && data.synopsis.size() >= 1 && data.synopsis.size() <= 2000 &&
-      data.coverUrl is string && data.coverUrl.size() <= 1000 &&
+      data.synopsis is string && data.synopsis.size() >= 1 && data.synopsis.size() <= 3000 &&
+      data.samplePages is list && data.samplePages.size() <= 5 && (data.samplePages.size() == 0 || data.samplePages[0] is string) &&
+      data.coverUrl is string && data.coverUrl.size() <= 450000 &&
+      data.bannerUrl is string && data.bannerUrl.size() <= 450000 &&
       data.externalLink is string && data.externalLink.size() <= 500 &&
-      data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 80 &&
+      data.workType in ['livro', 'conto'] &&
+      data.status in ['publicado', 'em_breve', 'pre_venda'] &&
+      data.seriesName is string && data.seriesName.size() <= 120 &&
+      data.seriesVolume is string && data.seriesVolume.size() <= 30 &&
+      data.publicationDateLabel is string && data.publicationDateLabel.size() <= 60 &&
       data.releaseYear is string && data.releaseYear.size() >= 1 && data.releaseYear.size() <= 20 &&
+      data.languages is list && data.languages.size() <= 10 && (data.languages.size() == 0 || data.languages[0] is string) &&
+      data.genres is list && data.genres.size() <= 10 && (data.genres.size() == 0 || data.genres[0] is string) &&
+      data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 80 &&
+      data.formats is list && data.formats.size() <= 8 && (data.formats.size() == 0 || data.formats[0] is map) &&
       data.featured is bool &&
       data.order is int && data.order >= 0 && data.order <= 10000 &&
       data.createdAt is timestamp &&
@@ -68,7 +83,7 @@ service cloud.firestore {
       data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 160 && data.slug.matches('^[a-z0-9\\-]+$') &&
       data.excerpt is string && data.excerpt.size() >= 1 && data.excerpt.size() <= 400 &&
       data.content is string && data.content.size() >= 1 && data.content.size() <= 25000 &&
-      data.coverUrl is string && data.coverUrl.size() <= 1000 &&
+      data.coverUrl is string && data.coverUrl.size() <= 450000 &&
       data.publishedAt is string && data.publishedAt.size() >= 4 && data.publishedAt.size() <= 40 &&
       data.readingTime is string && data.readingTime.size() >= 1 && data.readingTime.size() <= 30 &&
       data.published is bool &&
@@ -77,13 +92,83 @@ service cloud.firestore {
     }
 
     function isValidNewsletterSubscriber(data) {
-      return data.keys().hasAll(['email', 'createdAt']) &&
-      data.keys().hasOnly(['email', 'createdAt']) &&
+      return data.keys().hasAll([
+        'email', 'status', 'confirmToken', 'unsubscribeToken', 'consentLgpd', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'email', 'status', 'confirmToken', 'unsubscribeToken', 'consentLgpd',
+        'createdAt', 'confirmedAt', 'unsubscribedAt'
+      ]) &&
       data.email is string &&
       data.email.size() >= 5 &&
       data.email.size() <= 254 &&
       data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
+      data.status in ['pendente', 'confirmado', 'descadastrado'] &&
+      data.confirmToken is string && data.confirmToken.size() >= 12 && data.confirmToken.size() <= 64 &&
+      data.unsubscribeToken is string && data.unsubscribeToken.size() >= 12 && data.unsubscribeToken.size() <= 64 &&
+      data.consentLgpd == true &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidWaitlistEntry(data) {
+      return data.keys().hasAll(['workId', 'workSlug', 'workTitle', 'email', 'consentLgpd', 'createdAt']) &&
+      data.keys().hasOnly(['workId', 'workSlug', 'workTitle', 'email', 'consentLgpd', 'createdAt']) &&
+      data.workId is string && data.workId.size() >= 1 && data.workId.size() <= 128 &&
+      data.workSlug is string && data.workSlug.size() >= 1 && data.workSlug.size() <= 160 &&
+      data.workTitle is string && data.workTitle.size() >= 1 && data.workTitle.size() <= 140 &&
+      data.email is string && data.email.size() >= 5 && data.email.size() <= 254 &&
+      data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
+      data.consentLgpd == true &&
       data.createdAt == request.time;
+    }
+
+    function isValidUnsubscribeRequest(data) {
+      return data.keys().hasAll(['email', 'createdAt']) &&
+      data.keys().hasOnly(['email', 'createdAt']) &&
+      data.email is string && data.email.size() >= 5 && data.email.size() <= 254 &&
+      data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
+      data.createdAt == request.time;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+        'brandName', 'tagline', 'logoUrl', 'headerAlignment', 'introEnabled', 'introMode',
+        'introQuote', 'introImageUrl', 'authorPhotoUrl', 'authorHeadline', 'authorBio',
+        'backgroundImageUrl', 'scrollMotionEnabled', 'newsletterName', 'newsletterDescription',
+        'newsletterPdfUrl', 'newsletterPdfTitle', 'noindex', 'instagramUrl', 'threadsUrl',
+        'heroBannerUrl', 'blogBannerUrl', 'newsletterBannerUrl', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'brandName', 'tagline', 'logoUrl', 'headerAlignment', 'introEnabled', 'introMode',
+        'introQuote', 'introImageUrl', 'authorPhotoUrl', 'authorHeadline', 'authorBio',
+        'backgroundImageUrl', 'scrollMotionEnabled', 'newsletterName', 'newsletterDescription',
+        'newsletterPdfUrl', 'newsletterPdfTitle', 'noindex', 'instagramUrl', 'threadsUrl',
+        'heroBannerUrl', 'blogBannerUrl', 'newsletterBannerUrl', 'updatedAt'
+      ]) &&
+      data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 100 &&
+      data.tagline is string && data.tagline.size() <= 180 &&
+      data.logoUrl is string && data.logoUrl.size() <= 450000 &&
+      data.headerAlignment in ['center', 'left', 'split'] &&
+      data.introEnabled is bool &&
+      data.introMode in ['animation', 'photo', 'minimal'] &&
+      data.introQuote is string && data.introQuote.size() <= 220 &&
+      data.introImageUrl is string && data.introImageUrl.size() <= 450000 &&
+      data.authorPhotoUrl is string && data.authorPhotoUrl.size() <= 450000 &&
+      data.authorHeadline is string && data.authorHeadline.size() >= 1 && data.authorHeadline.size() <= 200 &&
+      data.authorBio is string && data.authorBio.size() >= 1 && data.authorBio.size() <= 4000 &&
+      data.backgroundImageUrl is string && data.backgroundImageUrl.size() <= 450000 &&
+      data.scrollMotionEnabled is bool &&
+      data.newsletterName is string && data.newsletterName.size() >= 1 && data.newsletterName.size() <= 120 &&
+      data.newsletterDescription is string && data.newsletterDescription.size() >= 1 && data.newsletterDescription.size() <= 600 &&
+      data.newsletterPdfUrl is string && data.newsletterPdfUrl.size() <= 1000 &&
+      data.newsletterPdfTitle is string && data.newsletterPdfTitle.size() <= 140 &&
+      data.noindex is bool &&
+      data.instagramUrl is string && data.instagramUrl.size() <= 500 &&
+      data.threadsUrl is string && data.threadsUrl.size() <= 500 &&
+      data.heroBannerUrl is string && data.heroBannerUrl.size() <= 450000 &&
+      data.blogBannerUrl is string && data.blogBannerUrl.size() <= 450000 &&
+      data.newsletterBannerUrl is string && data.newsletterBannerUrl.size() <= 450000 &&
+      data.updatedAt is timestamp;
     }
 
     function isValidMediaAsset(data) {
@@ -105,10 +190,21 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
-    // Admin registry (read self only, immutable from client)
+    // Admin registry
     match /admins/{adminId} {
       allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
       allow list, create, update, delete: if false;
+    }
+
+    // Public CMS Site Settings ('site' doc)
+    match /settings/{settingId} {
+      allow get: if settingId == 'site';
+      allow list: if isAdmin();
+      allow create: if settingId == 'site' && isAdmin() && isValidSiteSettings(incoming()) &&
+                    incoming().updatedAt == request.time;
+      allow update: if settingId == 'site' && isAdmin() && isValidSiteSettings(incoming()) &&
+                    incoming().updatedAt == request.time;
+      allow delete: if false;
     }
 
     // Literary works (public read, admin write)
@@ -122,8 +218,10 @@ service cloud.firestore {
                     incoming().createdAt == existing().createdAt &&
                     incoming().updatedAt == request.time &&
                     incoming().diff(existing()).affectedKeys().hasOnly([
-                      'title', 'subtitle', 'synopsis', 'coverUrl', 'externalLink',
-                      'genre', 'releaseYear', 'featured', 'order', 'updatedAt'
+                      'slug', 'title', 'subtitle', 'synopsis', 'samplePages', 'coverUrl', 'bannerUrl',
+                      'externalLink', 'workType', 'status', 'seriesName', 'seriesVolume',
+                      'publicationDateLabel', 'releaseYear', 'languages', 'genres', 'genre',
+                      'formats', 'featured', 'order', 'updatedAt'
                     ]);
       allow delete: if isValidId(workId) && isAdmin();
     }
@@ -145,13 +243,54 @@ service cloud.firestore {
       allow delete: if isValidId(postId) && isAdmin();
     }
 
-    // Newsletter (public email-only create, admin-only read/delete)
+    // Newsletter (double opt-in create, token-guarded confirm/unsubscribe, admin manage)
     match /newsletter/{subscriberId} {
       allow get: if isValidId(subscriberId) && isAdmin();
       allow list: if isAdmin();
-      allow create: if isValidId(subscriberId) && isValidNewsletterSubscriber(incoming());
-      allow update: if false;
+      allow create: if isValidId(subscriberId) && isValidNewsletterSubscriber(incoming()) &&
+                    incoming().status == 'pendente' &&
+                    incoming().createdAt == request.time;
+      allow update: if isValidId(subscriberId) && isValidNewsletterSubscriber(incoming()) && (
+                    isAdmin() ||
+                    (
+                      incoming().email == existing().email &&
+                      incoming().confirmToken == existing().confirmToken &&
+                      incoming().unsubscribeToken == existing().unsubscribeToken &&
+                      incoming().consentLgpd == existing().consentLgpd &&
+                      incoming().createdAt == existing().createdAt &&
+                      (
+                        (
+                          existing().status == 'pendente' &&
+                          incoming().status == 'confirmado' &&
+                          incoming().confirmedAt == request.time &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'confirmedAt'])
+                        ) ||
+                        (
+                          existing().status != 'descadastrado' &&
+                          incoming().status == 'descadastrado' &&
+                          incoming().unsubscribedAt == request.time &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'unsubscribedAt'])
+                        )
+                      )
+                    )
+                  );
       allow delete: if isValidId(subscriberId) && isAdmin();
+    }
+
+    // Per-work launch alert signups (public write-only, admin manage)
+    match /waitlist/{entryId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(entryId) && isValidWaitlistEntry(incoming());
+      allow update: if false;
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+
+    // Public unsubscribe requests by email (public write-only, admin manage)
+    match /unsubscribeRequests/{requestId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(requestId) && isValidUnsubscribeRequest(incoming());
+      allow update: if false;
+      allow delete: if isValidId(requestId) && isAdmin();
     }
 
     // Uploaded Storage assets registry (admin only)

@@ -2,44 +2,83 @@
   "entities": {
     "Work": {
       "title": "Work",
-      "description": "Literary work (book, novella, or dark drama project) authored by Italo Belmonte.",
+      "description": "Literary work (book or short story) authored by Italo Belmonte with full book fact sheet, series metadata, and sample reading pages.",
       "type": "object",
       "properties": {
+        "slug": {
+          "type": "string",
+          "description": "URL-safe slug for dedicated work page.",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
         "title": {
           "type": "string",
-          "description": "Book or project title.",
+          "description": "Book or short story title.",
           "minLength": 1,
           "maxLength": 140
         },
         "subtitle": {
           "type": "string",
-          "description": "Optional dramatic tagline or subtitle.",
+          "description": "Optional tagline or subtitle.",
           "minLength": 0,
           "maxLength": 180
         },
         "synopsis": {
           "type": "string",
-          "description": "Short psychological synopsis of the work.",
+          "description": "Synopsis of the work.",
           "minLength": 1,
-          "maxLength": 2000
+          "maxLength": 3000
+        },
+        "samplePages": {
+          "type": "array",
+          "description": "3 to 5 reading preview pages."
         },
         "coverUrl": {
           "type": "string",
-          "description": "Public URL of the cover image stored in Firebase Storage or bundled assets.",
+          "description": "Cover image URL or compressed fallback data URL.",
           "minLength": 0,
-          "maxLength": 1000
+          "maxLength": 450000
+        },
+        "bannerUrl": {
+          "type": "string",
+          "description": "Optional full-bleed background banner URL.",
+          "minLength": 0,
+          "maxLength": 450000
         },
         "externalLink": {
           "type": "string",
-          "description": "Purchase or external reading link.",
+          "description": "Primary purchase or pre-order link.",
           "minLength": 0,
           "maxLength": 500
         },
-        "genre": {
+        "workType": {
           "type": "string",
-          "description": "Literary subgenre label.",
-          "minLength": 1,
-          "maxLength": 80
+          "enum": ["livro", "conto"],
+          "description": "Distinguishes Book/Novel vs Short Story."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["publicado", "em_breve", "pre_venda"],
+          "description": "Release status."
+        },
+        "seriesName": {
+          "type": "string",
+          "description": "Series name or empty for standalone.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "seriesVolume": {
+          "type": "string",
+          "description": "Volume number inside the series.",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "publicationDateLabel": {
+          "type": "string",
+          "description": "Month and year of publication.",
+          "minLength": 0,
+          "maxLength": 60
         },
         "releaseYear": {
           "type": "string",
@@ -47,9 +86,27 @@
           "minLength": 1,
           "maxLength": 20
         },
+        "languages": {
+          "type": "array",
+          "description": "Available translations/languages."
+        },
+        "genres": {
+          "type": "array",
+          "description": "Genres list."
+        },
+        "genre": {
+          "type": "string",
+          "description": "Primary literary subgenre.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "formats": {
+          "type": "array",
+          "description": "Available formats and purchase links."
+        },
         "featured": {
           "type": "boolean",
-          "description": "Whether this work is highlighted in the hero spotlight."
+          "description": "Whether highlighted as Hero Launch."
         },
         "order": {
           "type": "integer",
@@ -57,27 +114,18 @@
         },
         "createdAt": {
           "type": "string",
-          "format": "date-time",
-          "description": "Server creation timestamp."
+          "format": "date-time"
         },
         "updatedAt": {
           "type": "string",
-          "format": "date-time",
-          "description": "Server update timestamp."
+          "format": "date-time"
         }
       },
       "required": [
-        "title",
-        "subtitle",
-        "synopsis",
-        "coverUrl",
-        "externalLink",
-        "genre",
-        "releaseYear",
-        "featured",
-        "order",
-        "createdAt",
-        "updatedAt"
+        "slug", "title", "subtitle", "synopsis", "samplePages", "coverUrl", "bannerUrl",
+        "externalLink", "workType", "status", "seriesName", "seriesVolume",
+        "publicationDateLabel", "releaseYear", "languages", "genres", "genre",
+        "formats", "featured", "order", "createdAt", "updatedAt"
       ]
     },
     "BlogPost": {
@@ -85,136 +133,120 @@
       "description": "Author journal entry, essay, or release update.",
       "type": "object",
       "properties": {
-        "title": {
-          "type": "string",
-          "description": "Post headline.",
-          "minLength": 1,
-          "maxLength": 160
-        },
-        "slug": {
-          "type": "string",
-          "description": "URL-safe slug.",
-          "minLength": 1,
-          "maxLength": 160,
-          "pattern": "^[a-z0-9\\-]+$"
-        },
-        "excerpt": {
-          "type": "string",
-          "description": "Short summary displayed in the journal list.",
-          "minLength": 1,
-          "maxLength": 400
-        },
-        "content": {
-          "type": "string",
-          "description": "Full essay or article body.",
-          "minLength": 1,
-          "maxLength": 25000
-        },
-        "coverUrl": {
-          "type": "string",
-          "description": "Featured image URL from Firebase Storage or bundled assets.",
-          "minLength": 0,
-          "maxLength": 1000
-        },
-        "publishedAt": {
-          "type": "string",
-          "description": "Editorial publication date (YYYY-MM-DD).",
-          "minLength": 4,
-          "maxLength": 40
-        },
-        "readingTime": {
-          "type": "string",
-          "description": "Estimated reading time label.",
-          "minLength": 1,
-          "maxLength": 30
-        },
-        "published": {
-          "type": "boolean",
-          "description": "Whether the post is publicly visible."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server creation timestamp."
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server update timestamp."
-        }
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 160, "pattern": "^[a-z0-9\\-]+$" },
+        "excerpt": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 25000 },
+        "coverUrl": { "type": "string", "minLength": 0, "maxLength": 450000 },
+        "publishedAt": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "readingTime": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
-        "title",
-        "slug",
-        "excerpt",
-        "content",
-        "coverUrl",
-        "publishedAt",
-        "readingTime",
-        "published",
-        "createdAt",
-        "updatedAt"
+        "title", "slug", "excerpt", "content", "coverUrl",
+        "publishedAt", "readingTime", "published", "createdAt", "updatedAt"
       ]
     },
     "NewsletterSubscriber": {
       "title": "NewsletterSubscriber",
-      "description": "Newsletter subscriber email record (write-only for public, read/delete for admin).",
+      "description": "Newsletter subscriber record with double opt-in and LGPD consent.",
       "type": "object",
       "properties": {
         "email": {
           "type": "string",
           "format": "email",
-          "description": "Subscriber email address.",
           "minLength": 5,
           "maxLength": 254,
           "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
         },
-        "createdAt": {
+        "status": {
           "type": "string",
-          "format": "date-time",
-          "description": "Server subscription timestamp."
-        }
+          "enum": ["pendente", "confirmado", "descadastrado"]
+        },
+        "confirmToken": { "type": "string", "minLength": 12, "maxLength": 64 },
+        "unsubscribeToken": { "type": "string", "minLength": 12, "maxLength": 64 },
+        "consentLgpd": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "confirmedAt": { "type": "string", "format": "date-time" },
+        "unsubscribedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "status", "confirmToken", "unsubscribeToken", "consentLgpd", "createdAt"]
+    },
+    "WorkWaitlistEntry": {
+      "title": "WorkWaitlistEntry",
+      "description": "Launch notification email linked to a specific work.",
+      "type": "object",
+      "properties": {
+        "workId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "workSlug": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "workTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 254, "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" },
+        "consentLgpd": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workId", "workSlug", "workTitle", "email", "consentLgpd", "createdAt"]
+    },
+    "UnsubscribeRequest": {
+      "title": "UnsubscribeRequest",
+      "description": "Public unsubscribe request by email address.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 254, "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["email", "createdAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Public CMS settings for Header, Intro, Author Bio, Background, Newsletter & SEO.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "tagline": { "type": "string", "minLength": 0, "maxLength": 180 },
+        "logoUrl": { "type": "string", "minLength": 0, "maxLength": 450000 },
+        "headerAlignment": { "type": "string", "enum": ["center", "left", "split"] },
+        "introEnabled": { "type": "boolean" },
+        "introMode": { "type": "string", "enum": ["animation", "photo", "minimal"] },
+        "introQuote": { "type": "string", "minLength": 0, "maxLength": 220 },
+        "introImageUrl": { "type": "string", "minLength": 0, "maxLength": 450000 },
+        "authorPhotoUrl": { "type": "string", "minLength": 0, "maxLength": 450000 },
+        "authorHeadline": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "authorBio": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "backgroundImageUrl": { "type": "string", "minLength": 0, "maxLength": 450000 },
+        "scrollMotionEnabled": { "type": "boolean" },
+        "newsletterName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "newsletterDescription": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "newsletterPdfUrl": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "newsletterPdfTitle": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "noindex": { "type": "boolean" },
+        "instagramUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "threadsUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "heroBannerUrl": { "type": "string", "minLength": 0, "maxLength": 450000 },
+        "blogBannerUrl": { "type": "string", "minLength": 0, "maxLength": 450000 },
+        "newsletterBannerUrl": { "type": "string", "minLength": 0, "maxLength": 450000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "brandName", "tagline", "logoUrl", "headerAlignment", "introEnabled", "introMode",
+        "introQuote", "introImageUrl", "authorPhotoUrl", "authorHeadline", "authorBio",
+        "backgroundImageUrl", "scrollMotionEnabled", "newsletterName", "newsletterDescription",
+        "newsletterPdfUrl", "newsletterPdfTitle", "noindex", "instagramUrl", "threadsUrl",
+        "heroBannerUrl", "blogBannerUrl", "newsletterBannerUrl", "updatedAt"
+      ]
     },
     "MediaAsset": {
       "title": "MediaAsset",
       "description": "Uploaded file record tracked in Firebase Storage.",
       "type": "object",
       "properties": {
-        "name": {
-          "type": "string",
-          "description": "Original filename.",
-          "minLength": 1,
-          "maxLength": 200
-        },
-        "url": {
-          "type": "string",
-          "description": "Download URL from Firebase Storage.",
-          "minLength": 1,
-          "maxLength": 1000
-        },
-        "storagePath": {
-          "type": "string",
-          "description": "Object path inside Firebase Storage bucket.",
-          "minLength": 1,
-          "maxLength": 500
-        },
-        "contentType": {
-          "type": "string",
-          "description": "MIME type of the uploaded file.",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "sizeBytes": {
-          "type": "integer",
-          "description": "File size in bytes."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server upload timestamp."
-        }
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "storagePath": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "contentType": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sizeBytes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["name", "url", "storagePath", "contentType", "sizeBytes", "createdAt"]
     }
@@ -222,19 +254,31 @@
   "firestore": {
     "/works/{workId}": {
       "schema": { "$ref": "#/entities/Work" },
-      "description": "Published literary works and projects by Italo Belmonte."
+      "description": "Literary works by Italo Belmonte."
     },
     "/posts/{postId}": {
       "schema": { "$ref": "#/entities/BlogPost" },
-      "description": "Author blog posts, essays, and release dispatches."
+      "description": "Author blog posts."
     },
     "/newsletter/{subscriberId}": {
       "schema": { "$ref": "#/entities/NewsletterSubscriber" },
-      "description": "Newsletter subscriber emails."
+      "description": "Double opt-in newsletter subscribers."
+    },
+    "/waitlist/{entryId}": {
+      "schema": { "$ref": "#/entities/WorkWaitlistEntry" },
+      "description": "Per-work launch notification emails."
+    },
+    "/unsubscribeRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/UnsubscribeRequest" },
+      "description": "Unsubscribe requests."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "CMS settings document (doc id 'site')."
     },
     "/mediaAssets/{assetId}": {
       "schema": { "$ref": "#/entities/MediaAsset" },
-      "description": "Registry of files uploaded to Firebase Storage by admin."
+      "description": "Registry of files uploaded to Firebase Storage."
     }
   }
 }

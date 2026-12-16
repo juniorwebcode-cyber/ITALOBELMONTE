@@ -1,12 +1,32 @@
+export type WorkType = 'livro' | 'conto';
+export type WorkStatus = 'publicado' | 'em_breve' | 'pre_venda';
+
+export interface WorkFormatLink {
+  format: string;
+  retailer: string;
+  url: string;
+}
+
 export interface Work {
   id: string;
+  slug: string;
   title: string;
   subtitle: string;
   synopsis: string;
+  samplePages: string[];
   coverUrl: string;
+  bannerUrl: string;
   externalLink: string;
-  genre: string;
+  workType: WorkType;
+  status: WorkStatus;
+  seriesName: string;
+  seriesVolume: string;
+  publicationDateLabel: string;
   releaseYear: string;
+  languages: string[];
+  genres: string[];
+  genre: string;
+  formats: WorkFormatLink[];
   featured: boolean;
   order: number;
   createdAt?: unknown;
@@ -31,7 +51,31 @@ export interface BlogPost {
 
 export type BlogPostInput = Omit<BlogPost, 'id' | 'createdAt' | 'updatedAt'>;
 
+export type NewsletterStatus = 'pendente' | 'confirmado' | 'descadastrado';
+
 export interface NewsletterSubscriber {
+  id: string;
+  email: string;
+  status: NewsletterStatus;
+  confirmToken: string;
+  unsubscribeToken: string;
+  consentLgpd: boolean;
+  createdAt?: unknown;
+  confirmedAt?: unknown;
+  unsubscribedAt?: unknown;
+}
+
+export interface WorkWaitlistEntry {
+  id: string;
+  workId: string;
+  workSlug: string;
+  workTitle: string;
+  email: string;
+  consentLgpd: boolean;
+  createdAt?: unknown;
+}
+
+export interface UnsubscribeRequest {
   id: string;
   email: string;
   createdAt?: unknown;
@@ -47,4 +91,34 @@ export interface MediaAsset {
   createdAt?: unknown;
 }
 
-export type AdminTab = 'works' | 'posts' | 'newsletter' | 'storage';
+export type HeaderAlignment = 'center' | 'left' | 'split';
+export type IntroMode = 'animation' | 'photo' | 'minimal';
+
+export interface SiteSettings {
+  brandName: string;
+  tagline: string;
+  logoUrl: string;
+  headerAlignment: HeaderAlignment;
+  introEnabled: boolean;
+  introMode: IntroMode;
+  introQuote: string;
+  introImageUrl: string;
+  authorPhotoUrl: string;
+  authorHeadline: string;
+  authorBio: string;
+  backgroundImageUrl: string;
+  scrollMotionEnabled: boolean;
+  newsletterName: string;
+  newsletterDescription: string;
+  newsletterPdfUrl: string;
+  newsletterPdfTitle: string;
+  noindex: boolean;
+  instagramUrl: string;
+  threadsUrl: string;
+  heroBannerUrl: string;
+  blogBannerUrl: string;
+  newsletterBannerUrl: string;
+  updatedAt?: unknown;
+}
+
+export type AdminTab = 'works' | 'posts' | 'newsletter' | 'settings' | 'storage';
